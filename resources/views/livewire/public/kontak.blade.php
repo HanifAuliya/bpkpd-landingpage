@@ -12,7 +12,7 @@
                 ] as $i => [$icon, $label, $value, $href])
                     @continue(blank($value))
                     <div class="card flex gap-5 p-5" data-reveal="up" style="--delay: {{ $i * 80 }}ms">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"><x-icon :name="$icon" /></span>
+                        <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"><x-icon :name="$icon" weight="duotone" class="size-6" /></span>
                         <div>
                             <p class="text-xs font-bold uppercase tracking-[0.15em] text-slate-500 dark:text-navy-400">{{ $label }}</p>
                             @if ($href)<a href="{{ $href }}" class="mt-1 block font-semibold text-navy-900 hover:text-brand-700 dark:text-white dark:hover:text-brand-300">{{ $value }}</a>@else<p class="mt-1 font-semibold leading-7 text-navy-900 dark:text-white">{!! $icon === 'clock' ? $value : e($value) !!}</p>@endif

@@ -84,7 +84,7 @@
             <div class="glass grid gap-px overflow-hidden rounded-2xl !bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($heroInfo as [$icon, $label, $value, $href])
                     <a href="{{ $href }}" class="group flex items-center gap-4 bg-navy-950/50 p-5 transition hover:bg-navy-950/25">
-                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gold-400/15 text-gold-300 transition group-hover:bg-gold-400 group-hover:text-navy-950"><x-icon :name="$icon" class="size-5" /></span>
+                        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gold-400/15 text-gold-300 transition group-hover:bg-gold-400 group-hover:text-navy-950"><x-icon :name="$icon" weight="duotone" class="size-5" /></span>
                         <span class="min-w-0">
                             <span class="block text-[11px] font-bold uppercase tracking-[0.18em] text-white/50">{{ $label }}</span>
                             <span class="mt-0.5 block text-sm font-semibold leading-snug text-white">{{ $value }}</span>
@@ -224,7 +224,7 @@
                 <aside class="lg:col-span-3" data-reveal="up" style="--delay:160ms">
                     <div class="h-full rounded-3xl bg-gradient-to-br from-brand-700 to-ink p-7 text-white shadow-2xl shadow-brand-900/20 dark:ring-1 dark:ring-white/10">
                         <div class="flex items-center gap-3">
-                            <span class="grid size-11 place-items-center rounded-xl bg-gold-400 text-ink"><x-icon name="megaphone" /></span>
+                            <span class="grid size-11 place-items-center rounded-xl bg-gold-400 text-ink"><x-icon name="megaphone" weight="duotone" /></span>
                             <h3 class="text-xl font-extrabold">Pengumuman</h3>
                         </div>
                         <ul class="mt-5 divide-y divide-white/10">

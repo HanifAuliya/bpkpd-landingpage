@@ -7,7 +7,7 @@
     <div class="relative">
         <div class="flex items-start justify-between">
             <span class="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600 transition duration-500 group-hover:rotate-6 group-hover:bg-gold-400 group-hover:text-ink dark:bg-brand-950 dark:text-brand-300">
-                <x-icon :name="$service->icon" class="size-6" />
+                <x-icon :name="$service->icon" weight="duotone" class="size-7" />
             </span>
             <span class="grid size-10 place-items-center rounded-full border border-slate-200 text-slate-400 transition duration-500 group-hover:rotate-45 group-hover:border-white/20 group-hover:text-white dark:border-navy-700">
                 <x-icon name="arrow-up-right" class="size-4" />

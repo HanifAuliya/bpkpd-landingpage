@@ -39,7 +39,7 @@
     <div class="grid gap-6 lg:grid-cols-4">
         <nav class="card h-fit space-y-1 p-2">
             @foreach ($this->tabs() as $key => [$label, $icon])
-                <button wire:click="$set('tab', '{{ $key }}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $tab === $key ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50' }}">
+                <button wire:click="$set('tab', '{{ $key }}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $tab === $key ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300' : 'text-slate-600 dark:text-navy-200 hover:bg-slate-50 dark:hover:bg-navy-800' }}">
                     <x-icon :name="$icon" class="size-4" /> {{ $label }}
                 </button>
             @endforeach
@@ -52,11 +52,11 @@
                         <label class="form-label">{{ $f['label'] }}</label>
                         @isset($f['image'])
                             @php $k = $f['image']; $existing = setting($k); $up = $uploads[$k] ?? null; @endphp
-                            <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-slate-300 p-4">
-                                <div class="grid h-24 w-32 place-items-center overflow-hidden rounded-xl bg-slate-50">
+                            <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700 p-4">
+                                <div class="grid h-24 w-32 place-items-center overflow-hidden rounded-xl bg-slate-50 dark:bg-navy-800/50">
                                     @if ($up)<img src="{{ $up->temporaryUrl() }}" class="size-full object-contain" alt="">
                                     @elseif ($existing)<img src="{{ media($existing) }}" class="size-full object-contain" alt="">
-                                    @else<x-icon name="image" class="size-8 text-slate-300" />@endif
+                                    @else<x-icon name="image" class="size-8 text-slate-300 dark:text-navy-600" />@endif
                                 </div>
                                 <div class="flex gap-2">
                                     <label class="btn-outline cursor-pointer !py-2 text-xs">
@@ -64,10 +64,10 @@
                                         <input type="file" accept="image/*" wire:model="uploads.{{ $k }}" class="sr-only">
                                     </label>
                                     @if ($existing || $up)
-                                        <button type="button" wire:click="removeImage('{{ $k }}')" wire:confirm="Hapus gambar ini?" class="btn !py-2 text-xs text-rose-600 hover:bg-rose-50"><x-icon name="trash" class="size-4" /></button>
+                                        <button type="button" wire:click="removeImage('{{ $k }}')" wire:confirm="Hapus gambar ini?" class="btn !py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10"><x-icon name="trash" class="size-4" /></button>
                                     @endif
                                 </div>
-                                <span wire:loading wire:target="uploads.{{ $k }}" class="text-xs text-slate-400">Mengunggah...</span>
+                                <span wire:loading wire:target="uploads.{{ $k }}" class="text-xs text-slate-400 dark:text-navy-400">Mengunggah...</span>
                             </div>
                             @error("uploads.$k")<p class="form-error">{{ $message }}</p>@enderror
                         @else
@@ -78,11 +78,11 @@
                             @endif
                             @error("form.{$f['key']}")<p class="form-error">{{ $message }}</p>@enderror
                         @endisset
-                        @if ($f['hint'] ?? null)<p class="mt-1.5 text-xs text-slate-400">{{ $f['hint'] }}</p>@endif
+                        @if ($f['hint'] ?? null)<p class="mt-1.5 text-xs text-slate-400 dark:text-navy-400">{{ $f['hint'] }}</p>@endif
                     </div>
                 @endforeach
             </div>
-            <div class="flex justify-end border-t border-slate-100 bg-slate-50/60 px-6 py-4 sm:px-8">
+            <div class="flex justify-end border-t border-slate-100 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-800/40 px-6 py-4 sm:px-8">
                 <button class="btn-primary" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="save">Simpan perubahan</span>
                     <span wire:loading wire:target="save">Menyimpan...</span>

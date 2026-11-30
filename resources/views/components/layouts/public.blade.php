@@ -7,7 +7,7 @@
         ['label' => 'Profil', 'route' => 'profil', 'children' => [
             ['label' => 'Tentang & Tugas Fungsi', 'route' => 'profil', 'icon' => 'building'],
             ['label' => 'Visi & Misi', 'url' => route('profil').'#visi-misi', 'icon' => 'target'],
-            ['label' => 'Struktur Organisasi', 'route' => 'profil.struktur', 'icon' => 'chart'],
+            ['label' => 'Struktur Organisasi', 'route' => 'profil.struktur', 'icon' => 'tree'],
             ['label' => 'Data Pegawai', 'route' => 'profil.pegawai', 'icon' => 'users'],
         ]],
         ['label' => 'Layanan', 'route' => 'layanan'],
@@ -35,15 +35,8 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{ asset('images/gedung-bpkpd.jpg') }}">
     <meta name="theme-color" content="#0a1220">
-    <link rel="icon" href="{{ media(setting('logo'), asset('favicon.svg')) }}">
-    <script>
-        (function () {
-            var saved = null;
-            try { saved = localStorage.getItem('theme'); } catch (e) {}
-            var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-            document.documentElement.classList.toggle('dark', dark);
-        })();
-    </script>
+    <link rel="icon" href="{{ media(setting('logo'), asset('images/favicon-bpkpd.png')) }}">
+    <x-theme-script />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -111,7 +104,7 @@
                                     @foreach ($item['children'] as $child)
                                         <a href="{{ $child['url'] ?? route($child['route']) }}"
                                            class="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-800 dark:text-navy-100 dark:hover:bg-navy-800 dark:hover:text-white">
-                                            <x-icon :name="$child['icon']" class="size-4 text-brand-600 dark:text-brand-400" />
+                                            <x-icon :name="$child['icon']" weight="duotone" class="size-5 text-brand-600 dark:text-brand-400" />
                                             {{ $child['label'] }}
                                         </a>
                                     @endforeach

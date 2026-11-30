@@ -38,9 +38,9 @@
                         </ul>
                     </div>
                     <div class="grid grid-cols-2 gap-4" data-reveal="up" style="--delay:100ms">
-                        @foreach ([['profil.struktur', 'chart', 'Struktur Organisasi'], ['profil.pegawai', 'users', 'Data Pegawai']] as [$r, $icon, $label])
+                        @foreach ([['profil.struktur', 'tree', 'Struktur Organisasi'], ['profil.pegawai', 'users', 'Data Pegawai']] as [$r, $icon, $label])
                             <a href="{{ route($r) }}" class="card card-hover group p-5">
-                                <x-icon :name="$icon" class="size-6 text-brand-700 dark:text-brand-400" />
+                                <x-icon :name="$icon" weight="duotone" class="size-7 text-brand-700 dark:text-brand-400" />
                                 <p class="mt-3 font-bold text-navy-900 dark:text-white">{{ $label }}</p>
                                 <span class="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 dark:text-brand-300">Lihat <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-0.5" /></span>
                             </a>

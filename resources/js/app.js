@@ -18,8 +18,17 @@ function initReveal() {
     items.forEach((el) => io.observe(el));
 }
 
+// Keep the theme class after wire:navigate page swaps.
+function applyTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) { /* storage unavailable */ }
+    const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.classList.toggle('dark', dark);
+    if (window.Alpine?.store('theme')) window.Alpine.store('theme').dark = dark;
+}
+
 document.addEventListener('DOMContentLoaded', initReveal);
-document.addEventListener('livewire:navigated', initReveal);
+document.addEventListener('livewire:navigated', () => { applyTheme(); initReveal(); });
 document.addEventListener('livewire:init', () => {
     window.Livewire.hook('morphed', () => requestAnimationFrame(initReveal));
 });

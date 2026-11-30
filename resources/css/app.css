@@ -154,8 +154,13 @@
     .prose-content .sumber { @apply mt-8 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600 dark:border-navy-800 dark:bg-navy-900 dark:text-navy-300; }
 
     /* Admin */
-    trix-editor { @apply min-h-56 rounded-b-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none; }
-    trix-toolbar { @apply rounded-t-xl border border-b-0 border-slate-200 bg-slate-50 p-1.5; }
+    trix-editor { @apply min-h-56 rounded-b-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none dark:border-navy-700 dark:bg-navy-900 dark:text-navy-100; }
+    trix-toolbar { @apply rounded-t-xl border border-b-0 border-slate-200 bg-slate-50 p-1.5 dark:border-navy-700 dark:bg-navy-800; }
+    .dark trix-toolbar .trix-button-group { @apply border-navy-600; }
+    .dark trix-toolbar .trix-button { @apply border-navy-600 text-navy-100; }
+    .dark trix-toolbar .trix-button.trix-active { @apply bg-navy-600; }
+    .dark trix-toolbar .trix-button--icon::before { filter: invert(1); }
+    .dark trix-toolbar .trix-dialog { @apply border-navy-600 bg-navy-900 text-navy-100; }
 }
 
 /* Animasi muncul saat di-scroll (dibuat halus, tidak berlebihan) */
