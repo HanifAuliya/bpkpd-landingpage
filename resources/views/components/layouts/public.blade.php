@@ -55,13 +55,6 @@
                 @if (setting('email'))
                     <a href="mailto:{{ setting('email') }}" class="hidden items-center gap-1.5 hover:text-white lg:flex"><x-icon name="mail" class="size-3.5" /> {{ setting('email') }}</a>
                 @endif
-                <span class="hidden items-center gap-1 sm:flex">
-                    @foreach ($socials as $social)
-                        <a href="{{ $social->url }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($social->platform) }}" class="grid size-7 place-items-center rounded hover:bg-white/10 hover:text-white">
-                            <x-icon :name="$social->platform" class="size-3.5" />
-                        </a>
-                    @endforeach
-                </span>
                 <button type="button" x-data @click="$store.theme.toggle()"
                         class="flex items-center gap-1.5 rounded border border-white/15 px-2 py-1 font-semibold text-white transition hover:bg-white/10"
                         :aria-label="$store.theme.dark ? 'Gunakan mode terang' : 'Gunakan mode gelap'">
@@ -122,9 +115,12 @@
             </nav>
 
             <div class="flex items-center gap-2">
-                <a href="{{ route('layanan') }}" class="btn-primary hidden xl:inline-flex">
-                    <x-icon name="receipt" class="size-4" /> Layanan Pajak
-                </a>
+                @foreach ($socials as $social)
+                    <a href="{{ $social->url }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($social->platform) }} {{ setting('nama_singkat') }}" title="{{ ucfirst($social->platform) }}"
+                       class="hidden size-10 place-items-center rounded-xl border border-slate-200 text-navy-700 transition hover:-translate-y-0.5 hover:border-brand-600 hover:bg-brand-700 hover:text-white sm:grid dark:border-navy-700 dark:text-navy-100 dark:hover:border-brand-500 dark:hover:bg-brand-600">
+                        <x-icon :name="$social->platform" class="size-5" />
+                    </a>
+                @endforeach
                 <button type="button" @click="open = !open" class="grid size-11 place-items-center rounded-lg border border-slate-200 text-navy-900 lg:hidden dark:border-navy-700 dark:text-white" :aria-expanded="open" aria-label="Buka menu">
                     <x-icon name="menu" x-show="!open" />
                     <x-icon name="x" x-show="open" x-cloak />
@@ -147,6 +143,16 @@
                         <a href="{{ route($item['route']) }}" class="block rounded-lg px-3 py-2.5 font-semibold {{ $isActive($item) ? 'bg-brand-50 text-brand-800 dark:bg-navy-800 dark:text-brand-300' : 'text-slate-800 hover:bg-slate-50 dark:text-white dark:hover:bg-navy-800' }}">{{ $item['label'] }}</a>
                     @endif
                 @endforeach
+                @if ($socials->isNotEmpty())
+                    <div class="mt-3 flex items-center gap-2 border-t border-slate-200 px-3 pt-4 dark:border-navy-800">
+                        <span class="mr-1 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-navy-400">Ikuti kami</span>
+                        @foreach ($socials as $social)
+                            <a href="{{ $social->url }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($social->platform) }}" class="grid size-10 place-items-center rounded-xl border border-slate-200 text-navy-700 dark:border-navy-700 dark:text-navy-100">
+                                <x-icon :name="$social->platform" class="size-5" />
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </nav>
         </div>
     </header>
