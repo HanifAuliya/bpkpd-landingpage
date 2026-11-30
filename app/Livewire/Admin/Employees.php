@@ -10,7 +10,7 @@ class Employees extends Resource
 
     public string $singular = 'Pegawai';
 
-    public string $description = 'Urutan teratas tampil di bagan struktur organisasi.';
+    public string $description = 'Data seluruh pegawai. Susunan bagan diatur di menu Struktur Organisasi.';
 
     protected array $searchable = ['name', 'position', 'nip'];
 

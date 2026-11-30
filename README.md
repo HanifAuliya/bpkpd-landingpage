@@ -14,7 +14,7 @@ Layanan & persyaratan, Berita (pencarian live), Pengumuman, Galeri (lightbox), D
 Alamat lama situs sebelumnya (`/profil/tugas_fungsi`, `/kontak_kami`, dst.) otomatis diarahkan ke alamat baru.
 
 **CMS** di `/admin`: Dashboard, Pesan Masuk, Carousel, Berita, Pengumuman, Galeri Foto, Dokumen, Profil Instansi
-(identitas, logo, visi misi, tugas fungsi, pimpinan, bagan struktur, kontak), Data Pegawai, Pelayanan, Jenis Pelayanan,
+(identitas, logo, visi misi, tugas fungsi, pimpinan, bagan struktur, kontak), Data Pegawai, Struktur Organisasi (atur atasan dan urutan bagan), Pelayanan, Jenis Pelayanan,
 Media Sosial, Link Terkait, Pengguna, Akun Saya.
 
 ## Menjalankan di Laragon (Windows)

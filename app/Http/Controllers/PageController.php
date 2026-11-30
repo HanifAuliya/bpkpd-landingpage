@@ -40,7 +40,7 @@ class PageController extends Controller
 
     public function struktur()
     {
-        return view('pages.struktur', ['leaders' => Employee::orderBy('sort_order')->take(4)->get()]);
+        return view('pages.struktur', Employee::structureTree());
     }
 
     public function pegawai()

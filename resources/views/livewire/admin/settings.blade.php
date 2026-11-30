@@ -22,7 +22,7 @@
             $text('kepala_jabatan', 'Jabatan', null, null, 1),
             $text('sambutan', 'Kata sambutan', null, 5),
             ['image' => 'kepala_foto', 'label' => 'Foto kepala', 'hint' => 'Rasio 4:3, wajah di bagian atas.'],
-            ['image' => 'struktur_image', 'label' => 'Bagan struktur organisasi', 'hint' => 'Jika kosong, bagan dibuat otomatis dari 4 pegawai teratas.'],
+            ['image' => 'struktur_image', 'label' => 'Bagan struktur organisasi', 'hint' => 'Opsional, tampil di bawah bagan. Susunan bagan diatur di menu Struktur Organisasi.'],
         ],
         'kontak' => [
             $text('alamat', 'Alamat', null, 2),

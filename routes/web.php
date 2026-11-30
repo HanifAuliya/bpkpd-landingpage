@@ -44,6 +44,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/carousel', Livewire\Admin\Sliders::class)->name('sliders');
     Route::get('/profil', Livewire\Admin\Settings::class)->name('settings');
     Route::get('/pegawai', Livewire\Admin\Employees::class)->name('employees');
+    Route::get('/struktur', Livewire\Admin\Structure::class)->name('structure');
     Route::get('/berita', Livewire\Admin\Posts::class)->name('posts');
     Route::get('/pengumuman', Livewire\Admin\Announcements::class)->name('announcements');
     Route::get('/foto', Livewire\Admin\Photos::class)->name('photos');

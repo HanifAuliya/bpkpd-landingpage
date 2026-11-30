@@ -16,6 +16,7 @@
         'Profil & Layanan' => [
             ['Profil Instansi', 'admin.settings', 'building'],
             ['Data Pegawai', 'admin.employees', 'users'],
+            ['Struktur Organisasi', 'admin.structure', 'tree'],
             ['Pelayanan', 'admin.services', 'grid'],
             ['Jenis Pelayanan', 'admin.service-types', 'list'],
             ['Media Sosial', 'admin.social-links', 'share'],
