@@ -113,6 +113,9 @@ class DeployHookController extends Controller
 
         $output .= $this->linkStorage();
 
+        // Versi kecil (WebP) untuk gambar yang belum punya; dibatasi waktu, sisanya diteruskan deploy/jadwal berikutnya.
+        $output .= $this->run('media:variants', ['--seconds' => 120]);
+
         $output .= $this->run('optimize:clear')
             .$this->run('optimize')
             .$this->run('up');

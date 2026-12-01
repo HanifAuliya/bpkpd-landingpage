@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Setting;
-use Illuminate\Support\Facades\Storage;
+use App\Support\ImageVariants;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -64,9 +64,10 @@ class Settings extends Component
         foreach (self::IMAGE_KEYS as $key) {
             if (isset($this->uploads[$key])) {
                 if ($old = setting($key)) {
-                    Storage::disk('public')->delete($old);
+                    ImageVariants::deleteWithOriginal($old);
                 }
                 $values[$key] = $this->uploads[$key]->store('profil', 'public');
+                ImageVariants::generate($values[$key]);
             }
         }
         Setting::put($values);
@@ -79,7 +80,7 @@ class Settings extends Component
         abort_unless(in_array($key, self::IMAGE_KEYS), 404);
         unset($this->uploads[$key]);
         if ($old = setting($key)) {
-            Storage::disk('public')->delete($old);
+            ImageVariants::deleteWithOriginal($old);
             Setting::put([$key => null]);
         }
     }

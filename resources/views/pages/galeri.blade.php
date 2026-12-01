@@ -1,7 +1,7 @@
 <x-layouts.public title="Galeri Foto">
     <x-page-hero eyebrow="Informasi Publik" title="Galeri Foto" subtitle="Dokumentasi kegiatan {{ setting('nama_singkat') }}." :crumbs="['Galeri' => null]" />
 
-    @php $items = $photos->map(fn ($p) => ['src' => media($p->image), 'title' => $p->title, 'desc' => $p->description])->values(); @endphp
+    @php $items = $photos->getCollection()->map(fn ($p) => ['src' => \App\Support\ImageVariants::url($p->image, 1600) ?? media($p->image), 'title' => $p->title, 'desc' => $p->description])->values(); @endphp
     <section class="py-16 sm:py-20" x-data="{ items: @js($items), open: false, i: 0, show(n) { this.i = n; this.open = true }, next() { this.i = (this.i + 1) % this.items.length }, prev() { this.i = (this.i - 1 + this.items.length) % this.items.length } }"
              @keydown.escape.window="open = false" @keydown.arrow-right.window="open && next()" @keydown.arrow-left.window="open && prev()">
         <div class="container-x">
@@ -11,13 +11,14 @@
             <div class="columns-1 gap-4 sm:columns-2 lg:columns-3">
                 @foreach ($photos as $n => $photo)
                     <button type="button" @click="show({{ $n }})" class="group relative mb-4 block w-full overflow-hidden rounded-xl" data-reveal="up" style="--delay: {{ ($n % 6) * 60 }}ms">
-                        <img src="{{ media($photo->image) }}" alt="{{ $photo->title }}" loading="lazy" class="w-full transition duration-500 group-hover:scale-[1.03]">
+                        <x-img :path="$photo->image" sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" alt="{{ $photo->title }}" class="w-full transition duration-500 group-hover:scale-[1.03]" />
                         <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-4 pt-12 text-left opacity-0 transition group-hover:opacity-100">
                             <span class="block font-bold text-white">{{ $photo->title }}</span>@if($photo->taken_at)<span class="text-xs text-navy-200">{{ $photo->taken_at->translatedFormat('d F Y') }}</span>@endif
                         </span>
                     </button>
                 @endforeach
             </div>
+            @if ($photos->hasPages())<div class="mt-10">{{ $photos->links() }}</div>@endif
         </div>
 
         <template x-teleport="body">

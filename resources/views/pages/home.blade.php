@@ -9,7 +9,7 @@
                      x-transition:leave="transition duration-1000" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
                      class="absolute inset-0 overflow-hidden">
                     @if ($slide->image)
-                        <img src="{{ media($slide->image) }}" alt="" class="size-full animate-kenburns object-cover">
+                        <x-img :path="$slide->image" :width="1600" :eager="$i === 0" alt="" class="size-full animate-kenburns object-cover" />
                     @else
                         <img src="{{ asset('images/gedung-bpkpd.jpg') }}" srcset="{{ asset('images/gedung-bpkpd-sm.jpg') }} 1200w, {{ asset('images/gedung-bpkpd.jpg') }} 2400w" sizes="100vw"
                              alt="Gedung {{ setting('nama_dinas') }}" class="size-full animate-kenburns object-cover object-[62%_center]" @if($i === 0) fetchpriority="high" @endif>
@@ -157,7 +157,7 @@
                 <figure class="overflow-hidden rounded-[2rem] bg-ink text-white shadow-2xl dark:bg-navy-900 dark:ring-1 dark:ring-white/10">
                     <div class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-brand-700 to-ink">
                         @if (setting('kepala_foto'))
-                            <img src="{{ media(setting('kepala_foto')) }}" alt="{{ setting('kepala_nama') }}" class="size-full object-cover object-top">
+                            <x-img :path="setting('kepala_foto')" sizes="(min-width: 1024px) 480px, 100vw" alt="{{ setting('kepala_nama') }}" class="size-full object-cover object-top" />
                         @else
                             <div class="bg-lines absolute inset-0"></div>
                             <x-icon name="user" class="absolute left-1/2 top-1/2 size-28 -translate-x-1/2 -translate-y-1/2 text-white/20" />
@@ -209,7 +209,7 @@
                         <div class="absolute -inset-3 -z-10 -rotate-2 rounded-[2.5rem] bg-gradient-to-br from-brand-200 to-gold-300/60 dark:from-brand-900 dark:to-gold-500/25"></div>
                         <a href="{{ route('berita.show', $lead) }}" class="flex h-full flex-col overflow-hidden rounded-[2rem] bg-ink text-white shadow-2xl dark:bg-navy-900 dark:ring-1 dark:ring-white/10">
                             <div class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-brand-700 to-ink">
-                                <x-post-thumb :post="$lead" class="transition duration-700 group-hover:scale-105" />
+                                <x-post-thumb :post="$lead" sizes="(min-width: 1024px) 520px, 100vw" class="transition duration-700 group-hover:scale-105" />
                                 <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent dark:from-navy-900"></div>
                                 <div class="absolute bottom-0 p-7">
                                     <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-300">Berita Utama &middot; {{ $lead->published_at?->translatedFormat('d F Y') }}</p>
@@ -302,7 +302,7 @@
                     @foreach ($photos as $i => $photo)
                         <a href="{{ route('galeri') }}" data-reveal="zoom" style="--delay: {{ $i * 60 }}ms"
                            class="group relative overflow-hidden rounded-xl {{ $i === 0 ? 'col-span-2 row-span-2' : '' }}">
-                            <img src="{{ media($photo->image) }}" alt="{{ $photo->title }}" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
+                            <x-img :path="$photo->image" :sizes="$i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'" alt="{{ $photo->title }}" class="size-full object-cover transition duration-500 group-hover:scale-105" />
                             <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/85 to-transparent p-4 pt-10 opacity-0 transition group-hover:opacity-100">
                                 <p class="text-sm font-semibold text-white">{{ $photo->title }}</p>
                             </div>

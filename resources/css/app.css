@@ -296,3 +296,21 @@ html.is-navigating .nav-progress { opacity: 1; transform: scaleX(.85); transitio
 
 /* Lampiran file di editor dimatikan; gambar diunggah lewat field gambar. */
 trix-toolbar .trix-button-group--file-tools { display: none; }
+
+/* Bilah loading pindah halaman (resources/js/app.js). Bilah bawaan wire:navigate disembunyikan agar tidak dobel. */
+.page-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9999;
+    height: 3px;
+    pointer-events: none;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    opacity: 0;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-gold-400));
+    box-shadow: 0 0 10px color-mix(in oklab, var(--color-gold-400) 70%, transparent);
+    transition: transform .3s ease-out, opacity .2s;
+}
+.page-progress.is-visible { opacity: 1; }
+.page-progress.is-done { opacity: 0; transition: transform .2s ease-out, opacity .3s .2s; }
+#nprogress { display: none !important; }

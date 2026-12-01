@@ -40,11 +40,11 @@
                 <div x-data="{ zoom: false }" class="mt-20" data-reveal="up">
                     <x-section-heading eyebrow="Dokumen Resmi" title="Bagan struktur organisasi" subtitle="Bagan resmi sesuai peraturan yang berlaku. Klik gambar untuk memperbesar." />
                     <div class="card mt-8 overflow-hidden p-4 sm:p-8">
-                        <img src="{{ media(setting('struktur_image')) }}" alt="Bagan struktur organisasi {{ setting('nama_singkat') }}" @click="zoom = true" class="mx-auto w-full cursor-zoom-in rounded-lg bg-white">
+                        <x-img :path="setting('struktur_image')" :width="1600" sizes="(min-width: 1280px) 1150px, 100vw" alt="Bagan struktur organisasi {{ setting('nama_singkat') }}" x-on:click="zoom = true" class="mx-auto w-full cursor-zoom-in rounded-lg bg-white" />
                     </div>
                     <template x-teleport="body">
                         <div x-show="zoom" x-cloak x-transition.opacity @click="zoom = false" @keydown.escape.window="zoom = false" class="fixed inset-0 z-[90] grid cursor-zoom-out place-items-center overflow-auto bg-navy-950/95 p-6">
-                            <img src="{{ media(setting('struktur_image')) }}" alt="" class="max-w-none rounded-lg bg-white lg:max-w-[140vw]">
+                            <img x-bind:src="zoom ? @js(media(setting('struktur_image'))) : ''" alt="" class="max-w-none rounded-lg bg-white lg:max-w-[140vw]">
                         </div>
                     </template>
                 </div>

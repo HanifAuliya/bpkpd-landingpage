@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Support;
+
+use GdImage;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+/**
+ * Versi kecil (WebP) dari gambar upload agar halaman tidak mengunduh file asli yang besar.
+ *
+ * Untuk "berita/abc.jpg" dibuat "variants/berita/abc-480.webp", "-960.webp", dan "-1600.webp" (hanya lebar
+ * yang lebih kecil dari aslinya). File asli tidak diubah. Bila server tidak mendukung WebP, dipakai JPEG.
+ */
+class ImageVariants
+{
+    /** @var array<int, int> */
+    public const WIDTHS = [480, 960, 1600];
+
+    public const DIRECTORY = 'variants';
+
+    private const SOURCE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+    /** Batas piksel agar GD tidak kehabisan memori di shared hosting (± 40 MP). */
+    private const MAX_PIXELS = 40_000_000;
+
+    /** @var array<string, array<int, string>> */
+    private static array $existing = [];
+
+    public static function isSupportedSource(string $path): bool
+    {
+        return in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), self::SOURCE_EXTENSIONS, true)
+            && ! str_starts_with($path, self::DIRECTORY.'/')
+            && ! str_starts_with($path, 'livewire-tmp/');
+    }
+
+    public static function extension(): string
+    {
+        return function_exists('imagewebp') ? 'webp' : 'jpg';
+    }
+
+    public static function variantPath(string $path, int $width): string
+    {
+        $info = pathinfo($path);
+        $directory = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'].'/';
+
+        return self::DIRECTORY.'/'.$directory.$info['filename'].'-'.$width.'.'.self::extension();
+    }
+
+    /**
+     * Varian yang sudah ada untuk sebuah gambar, [lebar => path].
+     *
+     * @return array<int, string>
+     */
+    public static function existing(?string $path): array
+    {
+        if (blank($path) || str_starts_with($path, 'http') || str_starts_with($path, '/') || ! self::isSupportedSource($path)) {
+            return [];
+        }
+
+        return self::$existing[$path] ??= collect(self::WIDTHS)
+            ->mapWithKeys(fn (int $width) => [$width => self::variantPath($path, $width)])
+            ->filter(fn (string $variant) => Storage::disk('public')->exists($variant))
+            ->all();
+    }
+
+    /** Nilai srcset dari varian yang tersedia, atau null bila belum ada. */
+    public static function srcset(?string $path): ?string
+    {
+        $variants = self::existing($path);
+
+        return $variants === [] ? null : collect($variants)
+            ->map(fn (string $variant, int $width) => Storage::disk('public')->url($variant).' '.$width.'w')
+            ->implode(', ');
+    }
+
+    /** URL varian terbesar yang tidak melebihi lebar yang diminta (atau yang terkecil); null bila belum ada varian. */
+    public static function url(?string $path, int $maxWidth): ?string
+    {
+        $variants = self::existing($path);
+        if ($variants === []) {
+            return null;
+        }
+
+        $fitting = array_filter($variants, fn (int $width) => $width <= $maxWidth, ARRAY_FILTER_USE_KEY);
+        $variant = $fitting === [] ? reset($variants) : end($fitting);
+
+        return Storage::disk('public')->url($variant);
+    }
+
+    /**
+     * Buat varian yang belum ada. Mengembalikan jumlah file yang dibuat; gagal tidak pernah melempar error
+     * (upload tetap tersimpan, halaman memakai file asli).
+     */
+    public static function generate(string $path): int
+    {
+        if (! self::isSupportedSource($path)) {
+            return 0;
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($path)) {
+            return 0;
+        }
+
+        try {
+            $missing = array_filter(self::neededWidths($disk->path($path)), fn (int $width) => ! $disk->exists(self::variantPath($path, $width)));
+            if ($missing === []) {
+                return 0;
+            }
+
+            if (self::memoryLimitBytes() < 512 * 1024 * 1024) {
+                @ini_set('memory_limit', '512M');
+            }
+            $source = self::load($disk->path($path));
+            if ($source === null) {
+                return 0;
+            }
+
+            $created = 0;
+            $sourceWidth = imagesx($source);
+            foreach ($missing as $width) {
+                $target = min($width, $sourceWidth);
+                $resized = imagescale($source, $target, (int) round(imagesy($source) * $target / $sourceWidth), IMG_BICUBIC);
+                if ($resized === false) {
+                    continue;
+                }
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+
+                $destination = $disk->path(self::variantPath($path, $width));
+                if (! is_dir(dirname($destination))) {
+                    mkdir(dirname($destination), 0755, true);
+                }
+                $saved = self::extension() === 'webp' ? imagewebp($resized, $destination, 78) : imagejpeg($resized, $destination, 80);
+                imagedestroy($resized);
+                $created += $saved ? 1 : 0;
+            }
+            imagedestroy($source);
+            unset(self::$existing[$path]);
+
+            return $created;
+        } catch (Throwable $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
+    /** Hapus file upload beserta semua variannya. */
+    public static function deleteWithOriginal(?string $path): void
+    {
+        if (blank($path)) {
+            return;
+        }
+
+        Storage::disk('public')->delete([$path, ...array_map(fn (int $width) => self::variantPath($path, $width), self::WIDTHS)]);
+        unset(self::$existing[$path]);
+    }
+
+    /** Hapus varian yang file aslinya sudah tidak ada. Mengembalikan jumlah file yang dihapus. */
+    public static function pruneOrphans(): int
+    {
+        $disk = Storage::disk('public');
+        $originals = collect($disk->allFiles())
+            ->reject(fn (string $file) => str_starts_with($file, self::DIRECTORY.'/'))
+            ->map(fn (string $file) => preg_replace('/\.[^.\/]+$/', '', $file))
+            ->flip();
+
+        $removed = 0;
+        foreach ($disk->allFiles(self::DIRECTORY) as $variant) {
+            $original = preg_replace('#^'.self::DIRECTORY.'/(.*)-\d+\.[a-z]+$#', '$1', $variant);
+            if (! $originals->has($original)) {
+                $disk->delete($variant);
+                $removed++;
+            }
+        }
+
+        return $removed;
+    }
+
+    /**
+     * Lebar varian yang perlu ada: semua yang lebih kecil dari gambar asli, dan minimal satu (yang terkecil)
+     * agar gambar kecil pun dapat versi WebP. Dibaca dari header file, tanpa memuat seluruh gambar.
+     *
+     * @return array<int, int>
+     */
+    private static function neededWidths(string $file): array
+    {
+        $info = @getimagesize($file);
+        if ($info === false || $info[0] * $info[1] > self::MAX_PIXELS) {
+            return [];
+        }
+        $width = (int) ($info[2] === IMAGETYPE_JPEG && in_array(self::exifOrientation($file), [6, 8], true) ? $info[1] : $info[0]);
+
+        return array_values(array_unique([self::WIDTHS[0], ...array_filter(self::WIDTHS, fn (int $candidate) => $candidate < $width)]));
+    }
+
+    private static function exifOrientation(string $file): int
+    {
+        return function_exists('exif_read_data') ? (int) (@exif_read_data($file)['Orientation'] ?? 1) : 1;
+    }
+
+    private static function memoryLimitBytes(): int
+    {
+        $limit = trim((string) ini_get('memory_limit'));
+        if ($limit === '-1') {
+            return PHP_INT_MAX;
+        }
+        $value = (int) $limit;
+
+        return match (strtolower(substr($limit, -1))) {
+            'g' => $value * 1024 ** 3,
+            'm' => $value * 1024 ** 2,
+            'k' => $value * 1024,
+            default => $value,
+        };
+    }
+
+    private static function load(string $file): ?GdImage
+    {
+        $info = @getimagesize($file);
+        if ($info === false || $info[0] * $info[1] > self::MAX_PIXELS) {
+            return null;
+        }
+
+        $image = match ($info[2]) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($file),
+            IMAGETYPE_PNG => @imagecreatefrompng($file),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($file) : false,
+            IMAGETYPE_GIF => @imagecreatefromgif($file),
+            default => false,
+        };
+        if (! $image instanceof GdImage) {
+            return null;
+        }
+
+        // Foto dari ponsel menyimpan arah putar di EXIF; terapkan agar varian tidak miring.
+        if ($info[2] === IMAGETYPE_JPEG) {
+            $rotated = match (self::exifOrientation($file)) {
+                3 => imagerotate($image, 180, 0),
+                6 => imagerotate($image, -90, 0),
+                8 => imagerotate($image, 90, 0),
+                default => null,
+            };
+            if ($rotated instanceof GdImage) {
+                imagedestroy($image);
+                $image = $rotated;
+            }
+        }
+
+        if (! imageistruecolor($image)) {
+            imagepalettetotruecolor($image);
+        }
+
+        return $image;
+    }
+}

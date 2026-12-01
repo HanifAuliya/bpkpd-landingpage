@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Admin;
 
+use App\Support\ImageVariants;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -126,8 +126,11 @@ abstract class Resource extends Component
         foreach ($this->fields() as $name => $field) {
             if (in_array($field['type'] ?? 'text', ['image', 'file']) && isset($this->uploads[$name])) {
                 $data[$name] = $this->uploads[$name]->store($field['directory'] ?? Str::snake(class_basename($this->model())), 'public');
+                if ($field['type'] === 'image') {
+                    ImageVariants::generate($data[$name]);
+                }
                 if ($record?->getAttribute($name)) {
-                    Storage::disk('public')->delete($record->getAttribute($name));
+                    ImageVariants::deleteWithOriginal($record->getAttribute($name));
                 }
             }
         }
@@ -149,7 +152,7 @@ abstract class Resource extends Component
         if ($this->editingId && ! ($this->fields()[$name]['required'] ?? false)) {
             $record = $this->model()::findOrFail($this->editingId);
             if ($record->getAttribute($name)) {
-                Storage::disk('public')->delete($record->getAttribute($name));
+                ImageVariants::deleteWithOriginal($record->getAttribute($name));
                 $record->update([$name => null]);
             }
         }
@@ -160,7 +163,7 @@ abstract class Resource extends Component
         $record = $this->model()::findOrFail($id);
         foreach ($this->fields() as $name => $field) {
             if (in_array($field['type'] ?? 'text', ['image', 'file']) && $record->getAttribute($name)) {
-                Storage::disk('public')->delete($record->getAttribute($name));
+                ImageVariants::deleteWithOriginal($record->getAttribute($name));
             }
         }
         $record->delete();

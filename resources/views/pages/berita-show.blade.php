@@ -11,7 +11,7 @@
         <div class="container-x grid gap-12 lg:grid-cols-12">
             <div class="lg:col-span-8">
                 @if ($post->image)
-                    <img src="{{ media($post->image) }}" alt="{{ $post->title }}" class="mb-10 w-full rounded-[2rem] shadow-2xl shadow-navy-900/15 dark:ring-1 dark:ring-white/10">
+                    <x-img :path="$post->image" :width="1600" eager sizes="(min-width: 1024px) 800px, 100vw" alt="{{ $post->title }}" class="mb-10 w-full rounded-[2rem] shadow-2xl shadow-navy-900/15 dark:ring-1 dark:ring-white/10" />
                 @endif
                 <div class="prose-content">{!! $post->body !!}</div>
 

@@ -84,7 +84,7 @@ class PageController extends Controller
 
     public function galeri()
     {
-        return view('pages.galeri', ['photos' => Photo::latest('taken_at')->latest()->get()]);
+        return view('pages.galeri', ['photos' => Photo::latest('taken_at')->latest()->paginate(24)]);
     }
 
     public function unduh(Document $document)

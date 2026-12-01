@@ -71,8 +71,86 @@ function applyTheme() {
 
 document.addEventListener('DOMContentLoaded', initReveal);
 document.addEventListener('livewire:navigated', () => { applyTheme(); initReveal(); });
+// Page loading bar at the top: shown only when a navigation or Livewire request takes noticeably long.
+// The bar lives on <html>, so it survives wire:navigate body swaps; a full page load replaces it.
+const pageProgress = (() => {
+    let bar = null;
+    let trickleTimer = null;
+    let showTimer = null;
+    let safetyTimer = null;
+    let value = 0;
+
+    const element = () => {
+        if (!bar?.isConnected) {
+            bar = document.createElement('div');
+            bar.className = 'page-progress';
+            bar.setAttribute('aria-hidden', 'true');
+            document.documentElement.append(bar);
+        }
+        return bar;
+    };
+    const set = (next) => { value = next; element().style.transform = `scaleX(${next})`; };
+    const trickle = () => { set(value + (0.92 - value) * 0.12); trickleTimer = setTimeout(trickle, 250); };
+    const clear = () => { clearTimeout(trickleTimer); clearTimeout(showTimer); clearTimeout(safetyTimer); };
+
+    return {
+        start(delay = 120) {
+            clear();
+            const el = element();
+            el.classList.remove('is-done');
+            set(0.06);
+            showTimer = setTimeout(() => el.classList.add('is-visible'), delay);
+            trickleTimer = setTimeout(trickle, delay);
+            // File downloads never leave the page: never leave the bar hanging.
+            safetyTimer = setTimeout(() => this.done(), 15000);
+        },
+        done() {
+            clear();
+            if (!bar?.isConnected || !bar.classList.contains('is-visible')) {
+                bar?.classList.remove('is-visible');
+                return;
+            }
+            set(1);
+            bar.classList.add('is-done');
+            setTimeout(() => { bar.classList.remove('is-visible', 'is-done'); set(0); }, 450);
+        },
+    };
+})();
+
+// Regular page navigation (public site): same-origin links and forms that really leave the page.
+document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[href]');
+    if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download') || link.hasAttribute('data-no-progress')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return;
+    if (url.pathname === location.pathname && url.search === location.search) return; // anchor on the same page
+    if (/\/(storage|unduh)\b|\/unduh$/.test(url.pathname)) return; // file downloads
+    pageProgress.start();
+});
+document.addEventListener('submit', (event) => { if (!event.defaultPrevented) pageProgress.start(); });
+window.addEventListener('pageshow', () => pageProgress.done());
+
+// CMS (wire:navigate) and Livewire actions such as search/pagination: only when slower than ~0.4 s.
+document.addEventListener('livewire:navigate', () => pageProgress.start());
+document.addEventListener('livewire:navigated', () => pageProgress.done());
+
 document.addEventListener('livewire:init', () => {
     window.Livewire.hook('morphed', () => requestAnimationFrame(initReveal));
+
+    let pending = 0;
+    window.Livewire.interceptRequest(({ onSend, onFinish, onCancel }) => {
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            pending = Math.max(0, pending - 1);
+            if (pending === 0) pageProgress.done();
+        };
+        onSend(() => { if (pending++ === 0) pageProgress.start(400); });
+        onFinish(finish);
+        onCancel(finish);
+    });
 });
 
 document.addEventListener('alpine:init', () => {

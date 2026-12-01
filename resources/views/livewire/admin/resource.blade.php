@@ -42,12 +42,12 @@
                                     @switch($col['type'] ?? 'text')
                                         @case('image')
                                             <div class="h-12 w-20 overflow-hidden rounded-lg bg-slate-100 dark:bg-navy-800">
-                                                @if ($value)<img src="{{ media($value) }}" alt="" class="size-full object-cover">@else<div class="grid size-full place-items-center text-slate-300 dark:text-navy-600"><x-icon name="image" class="size-5" /></div>@endif
+                                                @if ($value)<x-img :path="$value" :width="480" sizes="80px" alt="" class="size-full object-cover" />@else<div class="grid size-full place-items-center text-slate-300 dark:text-navy-600"><x-icon name="image" class="size-5" /></div>@endif
                                             </div>
                                             @break
                                         @case('avatar')
                                             <div class="size-11 overflow-hidden rounded-full bg-brand-50 dark:bg-brand-950">
-                                                @if ($value)<img src="{{ media($value) }}" alt="" class="size-full object-cover" style="object-position: {{ method_exists($record, 'photoPosition') ? $record->photoPosition() : 'center top' }}">@else<div class="grid size-full place-items-center text-brand-400 dark:text-brand-300"><x-icon name="user" class="size-5" /></div>@endif
+                                                @if ($value)<x-img :path="$value" :width="480" sizes="44px" alt="" class="size-full object-cover" style="object-position: {{ method_exists($record, 'photoPosition') ? $record->photoPosition() : 'center top' }}" />@else<div class="grid size-full place-items-center text-brand-400 dark:text-brand-300"><x-icon name="user" class="size-5" /></div>@endif
                                             </div>
                                             @break
                                         @case('toggle')

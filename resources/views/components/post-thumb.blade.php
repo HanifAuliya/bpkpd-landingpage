@@ -1,7 +1,7 @@
-@props(['post'])
+@props(['post', 'sizes' => '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw'])
 {{-- Gambar berita, atau sampul duotone dari foto gedung bila berita belum punya foto --}}
 @if ($post->image)
-    <img src="{{ media($post->image) }}" alt="" loading="lazy" {{ $attributes->merge(['class' => 'size-full object-cover']) }}>
+    <x-img :path="$post->image" :sizes="$sizes" alt="" {{ $attributes->merge(['class' => 'size-full object-cover']) }} />
 @else
     @php $crop = ['object-[20%_30%]', 'object-[62%_70%]', 'object-[80%_40%]', 'object-[35%_85%]', 'object-[55%_20%]'][$post->id % 5]; @endphp
     <div {{ $attributes->merge(['class' => 'relative size-full overflow-hidden bg-navy-900']) }}>

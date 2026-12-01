@@ -19,7 +19,7 @@
                     <div class="absolute -inset-3 -z-10 rotate-1 rounded-[2.75rem] bg-gradient-to-br from-brand-200 to-gold-300/60 dark:from-brand-900 dark:to-gold-500/25"></div>
                     <a href="{{ route('berita.show', $featured) }}" class="group grid overflow-hidden rounded-[2.25rem] bg-ink text-white shadow-2xl lg:grid-cols-2 dark:bg-navy-900 dark:ring-1 dark:ring-white/10">
                         <div class="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-brand-700 to-ink lg:aspect-auto lg:min-h-96">
-                            <x-post-thumb :post="$featured" class="transition duration-700 group-hover:scale-105" />
+                            <x-post-thumb :post="$featured" sizes="(min-width: 1024px) 600px, 100vw" class="transition duration-700 group-hover:scale-105" />
                             <div class="absolute inset-0 bg-gradient-to-t from-ink/60 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-ink/40"></div>
                         </div>
                         <div class="flex flex-col justify-center p-8 sm:p-12">
