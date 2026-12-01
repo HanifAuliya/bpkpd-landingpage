@@ -111,9 +111,7 @@ class DeployHookController extends Controller
         $output = 'Database: '.config('database.default').' ('.config('database.connections.'.config('database.default').'.database').")\n";
         $output .= $this->run('migrate', ['--force' => true]);
 
-        if (! is_link(public_path('storage')) && ! is_dir(public_path('storage'))) {
-            $output .= $this->run('storage:link');
-        }
+        $output .= $this->linkStorage();
 
         $output .= $this->run('optimize:clear')
             .$this->run('optimize')
@@ -121,6 +119,80 @@ class DeployHookController extends Controller
         $this->resetOpcache();
 
         return $output;
+    }
+
+    /**
+     * Pastikan setiap tautan di filesystems.links (public/storage) benar-benar symlink ke folder tujuannya.
+     *
+     * Instalasi lewat zip/File Manager sering menjadikan public/storage folder biasa berisi salinan file, sehingga
+     * upload baru (disimpan di storage/app/public) tidak pernah tampil. Folder seperti itu digabung ke folder
+     * tujuan, dipindah ke cadangan di storage/app, lalu diganti symlink; bila symlink gagal, folder dikembalikan.
+     */
+    private function linkStorage(): string
+    {
+        $output = '';
+
+        foreach (config('filesystems.links', []) as $link => $target) {
+            $link = (string) $link;
+            $target = (string) $target;
+            File::ensureDirectoryExists($target);
+
+            if (is_link($link) && realpath($link) === realpath($target)) {
+                continue;
+            }
+
+            $backup = null;
+            if (is_link($link)) {
+                $this->removeLink($link);
+                $output .= "Tautan {$link} menunjuk ke lokasi lain: dibuat ulang.\n";
+            } elseif (is_dir($link)) {
+                $copied = $this->mergeDirectory($link, $target);
+                $backup = dirname($target).'/'.basename($link).'-folder-lama-'.date('YmdHis');
+                File::moveDirectory($link, $backup);
+                $output .= "{$link} berupa folder biasa: {$copied} file digabung ke {$target}, folder lama dipindah ke {$backup}.\n";
+            } elseif (file_exists($link)) {
+                $output .= "Dilewati: {$link} berupa file.\n";
+
+                continue;
+            }
+
+            File::link($target, $link);
+
+            if (! file_exists($link)) {
+                if ($backup !== null) {
+                    File::moveDirectory($backup, $link);
+                }
+                throw new \RuntimeException("Gagal membuat symlink {$link} → {$target} (fungsi symlink mungkin dinonaktifkan hosting).");
+            }
+
+            $output .= "Symlink {$link} → {$target} dibuat.\n";
+        }
+
+        return $output;
+    }
+
+    /** Salin file yang belum ada di tujuan (file di tujuan tidak ditimpa). */
+    private function mergeDirectory(string $from, string $to): int
+    {
+        $copied = 0;
+        foreach (File::allFiles($from, true) as $file) {
+            $destination = $to.'/'.str_replace('\\', '/', $file->getRelativePathname());
+            if (! file_exists($destination)) {
+                File::ensureDirectoryExists(dirname($destination));
+                File::copy($file->getPathname(), $destination);
+                $copied++;
+            }
+        }
+
+        return $copied;
+    }
+
+    private function removeLink(string $link): void
+    {
+        // Di Windows, junction direktori dihapus dengan rmdir; di Linux symlink dihapus dengan unlink.
+        if (! @unlink($link)) {
+            @rmdir($link);
+        }
     }
 
     /** Isi data awal hanya sekali, saat database masih kosong (seeder menimpa sebagian tabel). */

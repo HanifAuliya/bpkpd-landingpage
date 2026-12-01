@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class DeployHookTest extends TestCase
@@ -13,10 +14,26 @@ class DeployHookTest extends TestCase
 
     private const TOKEN = 'uji-token-deploy-yang-panjangnya-lebih-dari-32-karakter';
 
+    private string $root;
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['app.deploy_token' => self::TOKEN]);
+
+        // finish() mengubah tautan storage: arahkan ke folder sementara, jangan sentuh public/storage proyek.
+        $this->root = sys_get_temp_dir().'/bpkpd-hook-test-'.bin2hex(random_bytes(6));
+        File::ensureDirectoryExists($this->root.'/public');
+        config(['filesystems.links' => [$this->root.'/public/storage' => $this->root.'/storage/app/public']]);
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_link($this->root.'/public/storage') || is_dir($this->root.'/public/storage')) {
+            @unlink($this->root.'/public/storage') || @rmdir($this->root.'/public/storage');
+        }
+        File::deleteDirectory($this->root);
+        parent::tearDown();
     }
 
     /** @var array<int, string> */
@@ -79,6 +96,29 @@ class DeployHookTest extends TestCase
             ->assertJson(['ok' => true, 'action' => 'finish']);
 
         $this->assertArtisanCalls(['migrate', 'optimize:clear', 'optimize', 'up']);
+        $this->assertFileExists($this->root.'/public/storage');
+    }
+
+    public function test_finish_replaces_a_copied_storage_folder_with_a_link(): void
+    {
+        $this->fakeArtisan();
+        $link = $this->root.'/public/storage';
+        $target = $this->root.'/storage/app/public';
+        File::ensureDirectoryExists($link.'/berita');
+        File::put($link.'/berita/lama.jpg', 'salinan dari zip');
+        File::ensureDirectoryExists($target.'/pegawai');
+        File::put($target.'/pegawai/baru.png', 'upload dari CMS');
+
+        $this->postJson('/_deploy/finish', [], ['X-Deploy-Token' => self::TOKEN])->assertOk();
+
+        $this->assertSame('upload dari CMS', File::get($link.'/pegawai/baru.png'));
+        $this->assertSame('salinan dari zip', File::get($target.'/berita/lama.jpg'));
+        $this->assertCount(1, File::glob($this->root.'/storage/app/storage-folder-lama-*'));
+
+        // Dijalankan lagi: tautan yang sudah benar dibiarkan, tidak ada cadangan baru.
+        $this->postJson('/_deploy/finish', [], ['X-Deploy-Token' => self::TOKEN])->assertOk();
+        $this->assertCount(1, File::glob($this->root.'/storage/app/storage-folder-lama-*'));
+        $this->assertSame('upload dari CMS', File::get($link.'/pegawai/baru.png'));
     }
 
     public function test_down_enables_maintenance_mode(): void
