@@ -132,11 +132,24 @@ jobs:
           echo "Deploy hook di server versi lama: memasang versi baru lewat FTPS"
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
-          dir="${FTP_APP_DIR%/}"
-          lftp -c "set dns:order inet; set ftp:passive-mode true; set ftp:ssl-force true; set ftp:ssl-protect-data true
+          host=$(printf '%s' "$APP_URL" | sed -E 's#^https?://([^/:]+).*#\1#')
+          app="${FTP_APP_DIR%/}"; app="${app#/}"
+          ftp_open="set dns:order inet; set ftp:passive-mode true; set ftp:ssl-force true; set ftp:ssl-protect-data true
             set ftp:ssl-copy-sid true; set ssl:verify-certificate true; set ssl:check-hostname false
-            set net:timeout 60; set net:max-retries 5; set cmd:fail-exit true
-            open --env-password -u \"$FTP_USERNAME\" \"ftp://$ip\"
+            set net:timeout 60; set net:max-retries 3; set cmd:fail-exit true
+            open --env-password -u \"$FTP_USERNAME\" \"ftp://$ip\""
+
+          # Folder awal akun FTP berbeda-beda (root akun, folder domain, atau public_html): cari folder aplikasi
+          # yang benar-benar berisi artisan, jangan membuat folder baru di tempat yang salah.
+          echo "Folder awal FTP:"; lftp -c "$ftp_open; pwd; cls -1" || true
+          dir=""
+          for candidate in "$app" "../$app" "domains/${host#*.}/$app" "domains/$host/$app" "/$app" "/domains/${host#*.}/$app"; do
+            if lftp -c "$ftp_open; cls -1 \"$candidate/artisan\"" >/dev/null 2>&1; then dir="$candidate"; break; fi
+          done
+          [ -n "$dir" ] || { echo "::error::Folder aplikasi (berisi artisan) tidak ditemukan lewat FTP. Periksa variable FTP_APP_DIR."; exit 1; }
+          echo "Folder aplikasi di FTP: $dir"
+
+          lftp -c "$ftp_open
             mkdir -p -f \"$dir/app/Support\"
             put -O \"$dir/app/Http/Controllers\" app/Http/Controllers/DeployHookController.php
             put -O \"$dir/app/Support\" app/Support/DeployPackage.php
