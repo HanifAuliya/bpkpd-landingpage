@@ -213,7 +213,10 @@
                                 @case('image')
                                 @case('file')
                                     @php $existing = $current?->getAttribute($name); $upload = $uploads[$name] ?? null; @endphp
-                                    <div x-data="{ dragging: false, progress: 0, uploading: false }"
+                                    {{-- Event livewire-upload-finish dikirim dari input yang sudah diganti hasil render ulang, jadi
+                                         key mengikuti file agar state Alpine (bilah progres) dibuat ulang setelah upload selesai. --}}
+                                    <div wire:key="upload-{{ $name }}-{{ $upload ? $upload->getFilename() : ($existing ?: 'kosong') }}"
+                                         x-data="{ dragging: false, progress: 0, uploading: false }"
                                          x-on:livewire-upload-start="uploading = true" x-on:livewire-upload-finish="uploading = false" x-on:livewire-upload-error="uploading = false" x-on:livewire-upload-progress="progress = $event.detail.progress">
                                         @if ($upload || $existing)
                                             <div class="flex items-center gap-4 rounded-xl border border-slate-200 dark:border-navy-800 p-3">
