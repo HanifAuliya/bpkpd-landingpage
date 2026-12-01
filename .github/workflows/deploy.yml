@@ -140,10 +140,10 @@ jobs:
             open --env-password -u \"$FTP_USERNAME\" \"ftp://$ip\""
 
           # Folder awal akun FTP berbeda-beda (root akun, folder domain, atau public_html): cari folder aplikasi
-          # yang benar-benar berisi artisan, jangan membuat folder baru di tempat yang salah.
+          # yang berisi artisan, utamakan yang berada di samping public_html domain (yang dipakai index.php).
           echo "Folder awal FTP:"; lftp -c "$ftp_open; pwd; cls -1" || true
           dir=""
-          for candidate in "$app" "../$app" "domains/${host#*.}/$app" "domains/$host/$app" "/$app" "/domains/${host#*.}/$app"; do
+          for candidate in "domains/${host#*.}/$app" "domains/$host/$app" "../$app" "$app" "/domains/${host#*.}/$app" "/$app"; do
             if lftp -c "$ftp_open; cls -1 \"$candidate/artisan\"" >/dev/null 2>&1; then dir="$candidate"; break; fi
           done
           [ -n "$dir" ] || { echo "::error::Folder aplikasi (berisi artisan) tidak ditemukan lewat FTP. Periksa variable FTP_APP_DIR."; exit 1; }
