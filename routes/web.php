@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeployHookController;
 use App\Http\Controllers\PageController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,13 @@ Route::permanentRedirect('/profil/struktur_organisasi', '/profil/struktur-organi
 Route::permanentRedirect('/profil/data_pegawai', '/profil/pegawai');
 Route::permanentRedirect('/foto', '/galeri');
 Route::permanentRedirect('/kontak_kami', '/kontak');
+
+/* Deploy hook untuk hosting tanpa SSH (lihat DeployHookController) */
+Route::post('/_deploy/{action}', DeployHookController::class)
+    ->whereIn('action', ['down', 'finish', 'seed', 'up'])
+    // Tanpa grup web: sesi & cache database belum ada sebelum migrasi pertama. Token diperiksa di controller.
+    ->withoutMiddleware('web')
+    ->name('deploy.hook');
 
 /* CMS */
 Route::get('/admin/login', Livewire\Auth\Login::class)->middleware('guest')->name('login');

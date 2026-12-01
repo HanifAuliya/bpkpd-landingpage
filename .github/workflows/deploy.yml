@@ -1,0 +1,138 @@
+name: Deploy
+
+# Deploy ke Hostinger (hPanel) paket tanpa SSH: build di GitHub, upload lewat FTP,
+# lalu jalankan migrasi & cache lewat deploy hook (POST /_deploy/{aksi}).
+# Berjalan otomatis setelah workflow "Tests" di branch main lolos, atau manual dari tab Actions.
+# Persiapan hosting & daftar secret/variable: lihat "Deploy otomatis ke Hostinger" di README.md.
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Jangan ada dua deploy yang berjalan bersamaan.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Check configuration
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_APP_DIR: ${{ vars.FTP_APP_DIR }}
+          FTP_PUBLIC_DIR: ${{ vars.FTP_PUBLIC_DIR }}
+        run: |
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD DEPLOY_TOKEN APP_URL FTP_APP_DIR FTP_PUBLIC_DIR; do
+            if [ -z "${!name}" ]; then echo "::error::$name belum diisi (Settings > Secrets and variables > Actions)."; missing=1; fi
+          done
+          if [ "${#DEPLOY_TOKEN}" -lt 32 ]; then echo "::error::DEPLOY_TOKEN minimal 32 karakter."; missing=1; fi
+          for dir in "$FTP_APP_DIR" "$FTP_PUBLIC_DIR"; do
+            case "$dir" in */) ;; *) echo "::error::Folder FTP harus diakhiri '/': $dir"; missing=1 ;; esac
+          done
+          exit $missing
+
+      - name: Setup PHP (samakan dengan versi PHP di hPanel)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ vars.PHP_VERSION || '8.3' }}
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, pdo_sqlite, gd, fileinfo
+          coverage: none
+
+      - name: Install Composer dependencies (tanpa paket dev)
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - name: Build front-end assets
+        run: npm ci && npm run build
+
+      - name: Prepare public_html bundle
+        env:
+          APP_RELATIVE_PATH: ${{ vars.APP_RELATIVE_PATH || '../laravel' }}
+        run: |
+          mkdir -p dist/public_html
+          cp -a public/. dist/public_html/
+          rm -rf dist/public_html/hot dist/public_html/storage
+          sed "s#__APP_PATH__#${APP_RELATIVE_PATH}#" .github/hostinger/index.php > dist/public_html/index.php
+
+      - name: Enable maintenance mode
+        # Gagal wajar pada deploy pertama (aplikasi belum ada), jadi tidak menghentikan workflow.
+        run: |
+          curl -sS -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/down" || true
+
+      - name: Upload application (di luar public_html)
+        uses: SamKirkland/FTP-Deploy-Action@3a9c65ae0fc12ac924ccef8afc26941cc43aad0b # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          port: ${{ vars.FTP_PORT || 21 }}
+          local-dir: ./
+          server-dir: ${{ vars.FTP_APP_DIR }}
+          state-name: .ftp-deploy-app.json
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .github/**
+            .claude/**
+            .ai/**
+            tests/**
+            public/**
+            dist/**
+            storage/**
+            database/*.sqlite*
+            .env
+            .env.*
+            phpunit.xml
+            boost.json
+            CLAUDE.md
+            AGENTS.md
+            .editorconfig
+
+      - name: Upload public files (public_html)
+        uses: SamKirkland/FTP-Deploy-Action@3a9c65ae0fc12ac924ccef8afc26941cc43aad0b # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          port: ${{ vars.FTP_PORT || 21 }}
+          local-dir: ./dist/public_html/
+          server-dir: ${{ vars.FTP_PUBLIC_DIR }}
+          state-name: .ftp-deploy-public.json
+
+      - name: Migrate, cache, and go live
+        run: |
+          response=$(curl -sS -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/finish")
+          echo "$response" | jq -r '.output // .error // .'
+          echo "$response" | jq -e '.ok == true' > /dev/null
+
+      - name: Bring site back up if deploy failed
+        if: failure()
+        run: |
+          curl -sS -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/up" || true

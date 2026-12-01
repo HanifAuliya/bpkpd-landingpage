@@ -81,3 +81,86 @@ Cek keamanan & performa sebelum online:
 - Cron `* * * * * php artisan schedule:run` untuk menghapus data kunjungan yang lebih tua dari 1 tahun.
 - SQLite sudah memakai mode WAL (lihat `DB_JOURNAL_MODE`); untuk trafik besar disarankan MySQL.
 - Header keamanan (CSP, X-Frame-Options, HSTS di HTTPS, dll.) dipasang otomatis oleh middleware `SecurityHeaders`.
+
+## Deploy otomatis ke Hostinger (paket tanpa SSH)
+
+Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) berjalan setiap kali workflow **Tests** di `main` lolos
+(atau manual dari tab **Actions → Deploy → Run workflow**): build di GitHub (`composer --no-dev`, `npm run build`),
+upload lewat FTP (hanya file yang berubah), lalu memanggil deploy hook `POST /_deploy/finish` untuk migrasi dan cache.
+
+Struktur di hosting — kode aplikasi di luar `public_html` sehingga `.env` dan `storage` tidak bisa diakses dari web:
+
+```
+domains/<domain>/
+├── laravel/        ← aplikasi (diisi workflow) + file .env buatan sendiri
+└── public_html/    ← isi folder public/ + index.php khusus (diisi workflow)
+```
+
+### 1. Persiapan sekali di hPanel
+
+1. **Website → PHP Configuration**: pilih PHP 8.3 atau lebih baru; pastikan ekstensi `pdo_mysql`, `fileinfo`, `gd`, `mbstring` aktif.
+2. **Databases → MySQL**: buat database dan user, catat nama, user, dan password.
+3. **Files → File Manager** di `domains/<domain>/`: buat folder `laravel`, lalu **kosongkan** `public_html`
+   (hapus `default.php`/`index.html` bawaan Hostinger).
+4. Di `laravel/` buat file `.env` (isi minimal di bawah). `APP_KEY` dibuat di komputer lokal dengan
+   `php artisan key:generate --show`, dan `DEPLOY_TOKEN` dengan `php -r "echo bin2hex(random_bytes(32));"`.
+
+   ```
+   APP_NAME="BPKPD HST"
+   APP_ENV=production
+   APP_KEY=base64:...
+   APP_DEBUG=false
+   APP_URL=https://<domain>
+   APP_LOCALE=id
+   APP_TIMEZONE=Asia/Makassar
+   DEPLOY_TOKEN=<64 karakter acak>
+
+   DB_CONNECTION=mysql
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_DATABASE=<nama database>
+   DB_USERNAME=<user database>
+   DB_PASSWORD=<password database>
+
+   SESSION_DRIVER=database
+   SESSION_SECURE_COOKIE=true
+   CACHE_STORE=database
+   QUEUE_CONNECTION=database
+   LOG_LEVEL=error
+   MAIL_MAILER=log
+
+   ADMIN_EMAIL=<email admin>
+   ADMIN_PASSWORD=<password kuat, hanya dipakai saat seed pertama>
+   ```
+5. **Files → FTP Accounts**: catat host, username, dan password FTP. Perhatikan folder awal (root) akun FTP
+   untuk menentukan `FTP_APP_DIR` dan `FTP_PUBLIC_DIR` di bawah.
+6. **Advanced → Cron Jobs**: tambahkan perintah tiap menit
+   `/usr/bin/php /home/<user>/domains/<domain>/laravel/artisan schedule:run`.
+
+### 2. Pengaturan di GitHub
+
+**Settings → Secrets and variables → Actions** (opsional: buat environment `production` di **Settings → Environments**
+untuk persetujuan manual sebelum deploy).
+
+| Jenis | Nama | Contoh / keterangan |
+|---|---|---|
+| Secret | `FTP_SERVER` | Host FTP dari hPanel |
+| Secret | `FTP_USERNAME` | Username FTP |
+| Secret | `FTP_PASSWORD` | Password FTP |
+| Secret | `DEPLOY_TOKEN` | Sama persis dengan `DEPLOY_TOKEN` di `.env` server |
+| Variable | `APP_URL` | `https://<domain>` |
+| Variable | `FTP_APP_DIR` | `domains/<domain>/laravel/` (relatif dari root FTP, diakhiri `/`) |
+| Variable | `FTP_PUBLIC_DIR` | `domains/<domain>/public_html/` (diakhiri `/`) |
+| Variable (opsional) | `PHP_VERSION` | Versi PHP di hPanel, bawaan `8.3` |
+| Variable (opsional) | `FTP_PROTOCOL` | Bawaan `ftps`; isi `ftp` bila koneksi FTPS gagal |
+| Variable (opsional) | `APP_RELATIVE_PATH` | Path dari `public_html` ke aplikasi, bawaan `../laravel` |
+
+### 3. Deploy pertama
+
+1. **Actions → Deploy → Run workflow**. Upload pertama cukup lama (folder `vendor`); deploy berikutnya hanya mengirim file yang berubah.
+2. Isi data awal **sekali saja** (hook menolak bila database sudah berisi data):
+   `curl -X POST -H "X-Deploy-Token: <DEPLOY_TOKEN>" https://<domain>/_deploy/seed`
+3. Masuk ke `https://<domain>/admin` dengan `ADMIN_EMAIL`/`ADMIN_PASSWORD`, lalu segera ganti password lewat **Akun Saya**.
+
+Setelah itu cukup `git push` ke `main`: tes berjalan, dan bila lolos situs otomatis ter-deploy. Selama upload situs masuk
+mode perawatan dan otomatis aktif kembali, juga bila deploy gagal di tengah jalan.

@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Hanya terima Host dari domain APP_URL (aktif di luar local/testing); cegah Host header poisoning.
         $middleware->trustHosts();
 
+        // Deploy hook dipanggil dari GitHub Actions: tanpa token CSRF dan tetap bisa diakses saat mode perawatan.
+        $middleware->validateCsrfTokens(except: ['_deploy/*']);
+        $middleware->preventRequestsDuringMaintenance(except: ['_deploy/*']);
+
         $middleware->web(append: [
             SecurityHeaders::class,
             TrackPageVisit::class,
