@@ -314,3 +314,65 @@ trix-toolbar .trix-button-group--file-tools { display: none; }
 .page-progress.is-visible { opacity: 1; }
 .page-progress.is-done { opacity: 0; transition: transform .2s ease-out, opacity .3s .2s; }
 #nprogress { display: none !important; }
+
+/* Layar memuat halaman (x-page-loader): hanya halaman pertama dalam sesi; disembunyikan lewat html.is-loaded.
+   Tanpa JavaScript, animasi failsafe menyembunyikannya setelah 5 detik. */
+.page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(60rem 40rem at 50% 45%, color-mix(in oklab, var(--color-brand-500) 10%, transparent), transparent 70%),
+        #f8fafc;
+    transition: opacity .5s ease, visibility 0s linear .5s;
+    animation: page-loader-failsafe 0s linear 5s forwards;
+}
+.dark .page-loader {
+    background:
+        radial-gradient(60rem 40rem at 50% 45%, color-mix(in oklab, var(--color-brand-500) 18%, transparent), transparent 70%),
+        var(--color-navy-950);
+}
+.page-loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: page-loader-in .6s var(--ease-out-expo) both;
+}
+.page-loader-mark { position: relative; display: grid; place-items: center; width: 6.5rem; height: 6.5rem; }
+.page-loader-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 3px solid color-mix(in oklab, var(--color-brand-500) 18%, transparent);
+    border-top-color: var(--color-gold-400);
+    border-right-color: var(--color-brand-500);
+    animation: page-loader-spin 1s linear infinite;
+}
+.page-loader-track {
+    position: relative;
+    margin-top: 1.25rem;
+    width: 9rem;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-brand-500) 15%, transparent);
+}
+.page-loader-track span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-gold-400));
+    animation: page-loader-slide 1.2s ease-in-out infinite;
+}
+html.is-loaded .page-loader { opacity: 0; visibility: hidden; pointer-events: none; }
+@keyframes page-loader-spin { to { transform: rotate(360deg); } }
+@keyframes page-loader-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes page-loader-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes page-loader-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .page-loader-ring, .page-loader-track span, .page-loader-content { animation: none; }
+}

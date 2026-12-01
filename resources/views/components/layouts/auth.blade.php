@@ -12,6 +12,7 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-navy-950 font-sans">
+    <x-page-loader />
     {{ $slot }}
     @livewireScripts
 </body>

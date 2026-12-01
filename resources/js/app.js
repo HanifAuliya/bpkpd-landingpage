@@ -117,6 +117,16 @@ const pageProgress = (() => {
     };
 })();
 
+// Full-screen page loader (x-page-loader): first page of the browser session only, hidden once the page has
+// loaded (images included) or after 4 s at most. Later pages use the thin bar below.
+const hidePageLoader = () => {
+    document.documentElement.classList.add('is-loaded');
+    try { sessionStorage.setItem('page-loaded', '1'); } catch (e) { /* storage unavailable */ }
+};
+if (document.readyState === 'complete') hidePageLoader();
+else window.addEventListener('load', hidePageLoader, { once: true });
+setTimeout(hidePageLoader, 4000);
+
 // Regular page navigation (public site): same-origin links and forms that really leave the page.
 document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

@@ -41,6 +41,7 @@
     @livewireStyles
 </head>
 <body class="flex min-h-screen flex-col font-sans">
+    <x-page-loader />
     <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-navy-900">Langsung ke konten</a>
 
     <div class="nav-progress" aria-hidden="true"></div>
