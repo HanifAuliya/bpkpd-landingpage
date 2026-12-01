@@ -69,7 +69,8 @@ function applyTheme() {
     if (window.Alpine?.store('theme')) window.Alpine.store('theme').dark = dark;
 }
 
-document.addEventListener('DOMContentLoaded', initReveal);
+// Scroll reveals start once the page loader has lifted (immediately when there is none).
+document.addEventListener('DOMContentLoaded', () => pageLoaderDone.then(initReveal));
 document.addEventListener('livewire:navigated', () => { applyTheme(); initReveal(); });
 // Page loading bar at the top: shown only when a navigation or Livewire request takes noticeably long.
 // The bar lives on <html>, so it survives wire:navigate body swaps; a full page load replaces it.
@@ -117,15 +118,60 @@ const pageProgress = (() => {
     };
 })();
 
-// Full-screen page loader (x-page-loader): first page of the browser session only, hidden once the page has
-// loaded (images included) or after 4 s at most. Later pages use the thin bar below.
-const hidePageLoader = () => {
-    document.documentElement.classList.add('is-loaded');
-    try { sessionStorage.setItem('page-loaded', '1'); } catch (e) { /* storage unavailable */ }
-};
-if (document.readyState === 'complete') hidePageLoader();
-else window.addEventListener('load', hidePageLoader, { once: true });
-setTimeout(hidePageLoader, 4000);
+// Full-screen page loader (x-page-loader): first page of the browser session only. The percentage follows the
+// real loading progress (document state + images above the fold), the intro plays for at least ~1.6 s, and the
+// loader never stays longer than 5 s. Later pages use the thin bar below.
+const pageLoaderDone = new Promise((resolve) => {
+    const root = document.documentElement;
+    const loader = document.querySelector('.page-loader');
+    if (!loader || root.classList.contains('is-loaded')) {
+        resolve();
+        return;
+    }
+
+    const percentText = loader.querySelector('[data-loader-percent]');
+    const bar = loader.querySelector('[data-loader-bar]');
+    const minimumMs = 2000;
+    const maximumMs = 5000;
+    let shown = 0;
+    let finished = false;
+
+    const target = () => {
+        const elapsed = performance.now();
+        if (document.readyState === 'complete' && elapsed >= minimumMs) return 100;
+        const images = [...document.images].filter((img) => img.loading !== 'lazy' && !loader.contains(img));
+        const imageShare = images.length ? images.filter((img) => img.complete).length / images.length : 1;
+        const documentShare = { loading: 0.15, interactive: 0.55, complete: 1 }[document.readyState] ?? 0.15;
+        // Real progress, but paced by time so the intro does not finish in a blink.
+        const real = 100 * (0.5 * documentShare + 0.5 * imageShare);
+        return Math.min(96, real, 8 + (elapsed / minimumMs) * 88);
+    };
+
+    const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (percentText) percentText.textContent = '100';
+        bar?.style.setProperty('--progress', '1');
+        setTimeout(() => {
+            root.classList.add('is-loaded');
+            try { sessionStorage.setItem('page-loaded', '1'); } catch (e) { /* storage unavailable */ }
+            resolve();
+            setTimeout(() => { loader.remove(); root.classList.add('loader-skip'); }, 1500);
+        }, 280);
+    };
+
+    const tick = () => {
+        if (finished) return;
+        const goal = target();
+        shown += (goal - shown) * 0.12;
+        if (goal === 100 && shown > 99.4) return finish();
+        if (performance.now() > maximumMs) return finish();
+        if (percentText) percentText.textContent = String(Math.floor(shown));
+        bar?.style.setProperty('--progress', (shown / 100).toFixed(3));
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+});
 
 // Regular page navigation (public site): same-origin links and forms that really leave the page.
 document.addEventListener('click', (event) => {

@@ -1,16 +1,36 @@
 {{--
-    Layar memuat halaman: tampil saat pertama kali situs dibuka dalam satu sesi browser, sampai halaman selesai
-    dimuat (maks. ±4 detik). Perpindahan halaman berikutnya memakai bilah loading tipis di atas layar.
-    Disembunyikan oleh class html.is-loaded (lihat theme-script & app.js); tanpa JavaScript hilang sendiri.
+    Layar memuat halaman pertama dalam satu sesi browser (halaman berikutnya memakai bilah tipis di atas).
+    Logo dengan cincin berputar + gelombang, huruf nama instansi naik bergantian, persentase mengikuti proses
+    pemuatan sebenarnya (resources/js/app.js), lalu layar terangkat seperti tirai. Disembunyikan lewat
+    html.is-loaded; tanpa JavaScript tetap hilang sendiri (animasi failsafe di CSS).
 --}}
-<div class="page-loader" role="status" aria-live="polite">
-    <div class="page-loader-content">
-        <div class="page-loader-mark">
-            <span class="page-loader-ring" aria-hidden="true"></span>
-            <x-logo class="relative size-16" />
+@php $name = setting('nama_singkat', 'BPKPD'); @endphp
+<div class="page-loader" role="status" aria-live="polite" aria-label="Memuat halaman">
+    <div class="pl-grid" aria-hidden="true"></div>
+    <div class="pl-glow" aria-hidden="true"></div>
+
+    <div class="pl-center">
+        <div class="pl-emblem" aria-hidden="true">
+            <span class="pl-ripple"></span>
+            <span class="pl-ripple" style="--ripple-delay: 1.1s"></span>
+            <span class="pl-orbit"></span>
+            <span class="pl-orbit-dot"></span>
+            <div class="pl-logo">
+                <x-logo class="size-16" />
+                <span class="pl-shine"></span>
+            </div>
         </div>
-        <p class="mt-6 text-sm font-extrabold uppercase tracking-[0.3em] text-navy-900 dark:text-white">{{ setting('nama_singkat', 'BPKPD') }} HST</p>
-        <p class="mt-1 text-xs text-slate-500 dark:text-navy-300">Memuat halaman&hellip;</p>
-        <span class="page-loader-track" aria-hidden="true"><span></span></span>
+
+        <p class="pl-title" aria-hidden="true">
+            @foreach (mb_str_split($name) as $index => $letter)<span style="--i: {{ $index }}">{{ $letter }}</span>@endforeach
+        </p>
+        <p class="pl-subtitle">{{ setting('daerah', 'Kabupaten Hulu Sungai Tengah') }}</p>
+
+        <div class="pl-progress" aria-hidden="true">
+            <div class="pl-track"><span data-loader-bar></span></div>
+            <span class="pl-percent"><span data-loader-percent>0</span>%</span>
+        </div>
     </div>
+
+    <p class="pl-footer" aria-hidden="true"><span></span>Situs resmi {{ $name }} &middot; {{ setting('daerah', 'Kabupaten Hulu Sungai Tengah') }}<span></span></p>
 </div>
