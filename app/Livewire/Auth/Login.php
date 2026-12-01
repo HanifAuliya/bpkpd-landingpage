@@ -26,15 +26,20 @@ class Login extends Component
     {
         $this->validate();
 
+        // Batas per akun+IP (5x/menit) dan per IP untuk semua akun (20x/10 menit), mencegah tebak password massal.
         $key = Str::lower($this->email).'|'.request()->ip();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            $this->addError('email', 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.');
+        $ipKey = 'login-ip|'.request()->ip();
+        foreach ([[$key, 5], [$ipKey, 20]] as [$limiterKey, $maxAttempts]) {
+            if (RateLimiter::tooManyAttempts($limiterKey, $maxAttempts)) {
+                $this->addError('email', 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($limiterKey).' detik.');
 
-            return;
+                return;
+            }
         }
 
         if (! Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
             RateLimiter::hit($key, 60);
+            RateLimiter::hit($ipKey, 600);
             $this->addError('email', 'Email atau password salah.');
 
             return;

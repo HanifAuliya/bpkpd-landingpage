@@ -31,9 +31,10 @@ class Sliders extends Resource
         return [
             'title' => ['label' => 'Judul besar', 'required' => true],
             'subtitle' => ['label' => 'Judul kecil'],
-            'image' => ['label' => 'Gambar latar', 'type' => 'image', 'hint' => 'Disarankan 1920x1080 px. Kosongkan untuk latar animasi.', 'directory' => 'sliders'],
+            'image' => ['label' => 'Gambar latar', 'type' => 'image', 'hint' => 'Disarankan 1920x1080 px. Kosongkan untuk memakai foto gedung.', 'directory' => 'sliders'],
             'button_text' => ['label' => 'Teks tombol', 'span' => 1],
-            'button_url' => ['label' => 'Link tombol', 'span' => 1, 'hint' => 'Contoh: /layanan'],
+            // Hanya path internal (/layanan) atau URL http(s); mencegah javascript: di tombol beranda.
+            'button_url' => ['label' => 'Link tombol', 'span' => 1, 'hint' => 'Contoh: /layanan atau https://...', 'rules' => ['regex:/^(\/(?!\/)\S*|https?:\/\/\S+)$/i']],
             'sort_order' => ['label' => 'Urutan', 'type' => 'number', 'span' => 1],
             'is_active' => ['label' => 'Tampilkan', 'type' => 'toggle', 'span' => 1],
         ];

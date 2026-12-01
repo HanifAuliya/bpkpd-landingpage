@@ -19,7 +19,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(
+        // firstOrCreate: password yang sudah diganti lewat CMS tidak tertimpa saat seeder dijalankan ulang.
+        User::firstOrCreate(
             ['email' => env('ADMIN_EMAIL', 'admin@bpkpd.test')],
             ['name' => 'Administrator', 'password' => env('ADMIN_PASSWORD', 'password')],
         );

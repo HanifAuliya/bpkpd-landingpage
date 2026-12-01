@@ -59,7 +59,8 @@ class Settings extends Component
             'uploads.*' => 'nullable|image|max:6144',
         ], [], ['form.nama_dinas' => 'nama instansi', 'form.nama_singkat' => 'nama singkat']);
 
-        $values = $this->form;
+        // Hanya kunci teks yang dikenal; kunci lain (mis. path gambar) tidak boleh disuntikkan dari browser.
+        $values = array_intersect_key($this->form, array_flip(self::TEXT_KEYS));
         foreach (self::IMAGE_KEYS as $key) {
             if (isset($this->uploads[$key])) {
                 if ($old = setting($key)) {

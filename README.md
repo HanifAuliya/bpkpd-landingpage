@@ -56,16 +56,28 @@ lalu `php artisan migrate --seed`.
 ## Data awal
 
 Seeder mengisi profil, visi misi, tugas fungsi, 21 data pegawai, layanan, jenis pelayanan, media sosial, dan link terkait
-dari situs lama. Di environment `local` ditambah 3 berita dan 1 pengumuman berlabel **[Contoh]** yang bisa dihapus dari CMS.
+dari situs lama, susunan awal bagan struktur organisasi, serta 7 berita BPKPD HST (Juni–Oktober 2026) lengkap dengan foto dan tautan sumber.
+Di environment `local` ditambah 1 pengumuman berlabel **[Contoh]** yang bisa dihapus dari CMS.
 Foto (carousel, pegawai, kepala, bagan struktur, logo) diunggah lewat CMS.
 
 ## Tes
 
 ```bash
+php artisan config:clear   # wajib jika sebelumnya menjalankan optimize/config:cache
 php artisan test
 ```
+
+Tes memakai database SQLite di memori dan akan berhenti otomatis bila mendeteksi database asli (misalnya saat config sedang di-cache).
 
 ## Deploy (ringkas)
 
 `APP_ENV=production`, `APP_DEBUG=false`, set `APP_URL` ke domain, `composer install --no-dev -o`, `npm run build`,
 `php artisan migrate --force`, `php artisan storage:link`, `php artisan optimize`.
+
+Cek keamanan & performa sebelum online:
+
+- `.env`: `SESSION_SECURE_COOKIE=true` (HTTPS), ganti password admin bawaan lewat menu **Akun Saya**.
+- Server: matikan `expose_php` (php.ini), `ServerTokens Prod` dan `TraceEnable Off` (Apache).
+- Cron `* * * * * php artisan schedule:run` untuk menghapus data kunjungan yang lebih tua dari 1 tahun.
+- SQLite sudah memakai mode WAL (lihat `DB_JOURNAL_MODE`); untuk trafik besar disarankan MySQL.
+- Header keamanan (CSP, X-Frame-Options, HSTS di HTTPS, dll.) dipasang otomatis oleh middleware `SecurityHeaders`.

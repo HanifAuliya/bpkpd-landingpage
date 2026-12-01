@@ -44,7 +44,7 @@
                             <p class="mt-2 text-lg leading-8 text-navy-200">{{ $slide->subtitle }}</p>
                             @if ($slide->button_text)
                                 <div class="mt-8 flex flex-wrap gap-3">
-                                    <a href="{{ $slide->button_url ?: route('profil') }}" class="btn-gold !px-6 !py-3.5">{{ $slide->button_text }} <x-icon name="arrow-right" class="size-4" /></a>
+                                    <a href="{{ $slide->button_url && \App\Support\HtmlSanitizer::isSafeUrl($slide->button_url, false) ? $slide->button_url : route('profil') }}" class="btn-gold !px-6 !py-3.5">{{ $slide->button_text }} <x-icon name="arrow-right" class="size-4" /></a>
                                     <a href="{{ route('kontak') }}" class="btn-ghost !px-6 !py-3.5 backdrop-blur">Hubungi Kami</a>
                                 </div>
                             @endif

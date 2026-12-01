@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -38,6 +39,8 @@ abstract class Resource extends Component
 
     public bool $showForm = false;
 
+    /** Hanya diubah lewat create()/edit() di server, tidak bisa diganti dari browser. */
+    #[Locked]
     public ?int $editingId = null;
 
     public array $form = [];
@@ -139,6 +142,9 @@ abstract class Resource extends Component
 
     public function removeFile(string $name): void
     {
+        // Hanya field gambar/file; tanpa ini kolom lain (mis. password) bisa dikosongkan lewat devtools.
+        abort_unless(in_array($this->fields()[$name]['type'] ?? null, ['image', 'file'], true), 403);
+
         unset($this->uploads[$name]);
         if ($this->editingId && ! ($this->fields()[$name]['required'] ?? false)) {
             $record = $this->model()::findOrFail($this->editingId);

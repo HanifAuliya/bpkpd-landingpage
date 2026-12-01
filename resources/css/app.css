@@ -61,6 +61,9 @@
 }
 
 @layer base {
+    /* Warna seri grafik (lolos validasi dataviz: chroma, lightness, kontras ≥ 3:1 terhadap permukaan kartu) */
+    :root { --chart-series: #0d9488; --chart-grid: #e2e8f0; }
+    .dark { --chart-series: #3fb2a4; --chart-grid: #1a2840; }
     html { scroll-behavior: smooth; color-scheme: light; }
     html.dark { color-scheme: dark; }
     body { @apply bg-white text-slate-700 antialiased dark:bg-navy-950 dark:text-navy-200; overflow-x: clip; }
