@@ -98,14 +98,18 @@ Semua request dikirim langsung ke server asal (IP di `FTP_SERVER`) dengan `--res
 memblokir server GitHub. Hook hanya menerima header `X-Deploy-Token` yang cocok dengan `DEPLOY_TOKEN` (min. 32 karakter)
 dan tidak pernah menimpa `.env`, `storage/`, atau `public/index.php` versi hosting.
 
-Struktur di hosting (contoh subdomain `bpkpdhst`) — kode aplikasi di luar `public_html`:
+Struktur di hosting (subdomain `bpkpdhst`, document root di hPanel diarahkan ke `.../bpkpdhst/public`):
 
 ```
-(root akun hosting)
-├── bpkpdhst/                 ← aplikasi + .env
-└── public_html/
-    └── bpkpdhst/             ← isi folder public/ + index.php khusus (.github/hostinger/index.php)
+domains/<domain>/public_html/
+└── bpkpdhst/                 ← seluruh aplikasi + .env
+    ├── .htaccess             ← menolak akses dari domain utama ke semua file di luar public/
+    └── public/               ← document root subdomain
 ```
+
+Karena folder aplikasi berada di dalam `public_html` domain utama, `.htaccess` di root aplikasi wajib ada; tanpa itu
+`<domain>/bpkpdhst/storage/logs/laravel.log` dan file lain bisa diunduh. Alternatifnya, taruh aplikasi di luar
+`public_html` dan pakai `.github/hostinger/index.php` sebagai `index.php` di folder publik.
 
 ### Pengaturan GitHub (Settings → Secrets and variables → Actions)
 
@@ -115,6 +119,7 @@ Struktur di hosting (contoh subdomain `bpkpdhst`) — kode aplikasi di luar `pub
 | Secret | `FTP_SERVER` | IP server dari hPanel (mis. `145.79.9.42`), dipakai untuk melewati CDN |
 | Variable | `APP_URL` | `https://<subdomain>.<domain>` |
 | Variable (opsional) | `PHP_VERSION` | Versi PHP di hPanel, bawaan `8.4` |
+| Secret + Variable (sekali saja) | `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_APP_DIR` | Hanya untuk memasang deploy hook pertama kali lewat FTPS; `FTP_APP_DIR` = folder aplikasi relatif terhadap root akun FTP (mis. `domains/<domain>/public_html/bpkpdhst`) |
 
 ### Pemasangan pertama (sekali saja)
 
