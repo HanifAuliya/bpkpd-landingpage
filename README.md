@@ -86,7 +86,7 @@ Cek keamanan & performa sebelum online:
 
 Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) berjalan setiap kali workflow **Tests** di `main` lolos
 (atau manual dari tab **Actions → Deploy → Run workflow**): build di GitHub (`composer --no-dev`, `npm run build`),
-upload lewat FTP (hanya file yang berubah), lalu memanggil deploy hook `POST /_deploy/finish` untuk migrasi dan cache.
+upload lewat FTPS terenkripsi dengan `lftp` (hanya file yang berubah, dibandingkan lewat hash SHA-256), lalu memanggil deploy hook `POST /_deploy/finish` untuk migrasi dan cache.
 
 Struktur di hosting — kode aplikasi di luar `public_html` sehingga `.env` dan `storage` tidak bisa diakses dari web:
 
@@ -152,7 +152,6 @@ untuk persetujuan manual sebelum deploy).
 | Variable | `FTP_APP_DIR` | `domains/<domain>/laravel/` (relatif dari root FTP, diakhiri `/`) |
 | Variable | `FTP_PUBLIC_DIR` | `domains/<domain>/public_html/` (diakhiri `/`) |
 | Variable (opsional) | `PHP_VERSION` | Versi PHP di hPanel, bawaan `8.3` |
-| Variable (opsional) | `FTP_PROTOCOL` | Bawaan `ftps`; isi `ftp` bila koneksi FTPS gagal |
 | Variable (opsional) | `APP_RELATIVE_PATH` | Path dari `public_html` ke aplikasi, bawaan `../laravel` |
 
 ### 3. Deploy pertama
