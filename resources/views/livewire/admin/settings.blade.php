@@ -36,25 +36,35 @@
 <div>
     <x-admin.page-header title="Profil Instansi" description="Identitas, visi misi, pimpinan, dan kontak yang tampil di website." />
 
-    <div class="grid gap-6 lg:grid-cols-4">
+    {{-- Pindah tab murni di browser (tanpa request ke server); posisi tab ikut terkirim pada request berikutnya. --}}
+    @php
+        $activeClass = 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300';
+        $idleClass = 'text-slate-600 dark:text-navy-200 hover:bg-slate-50 dark:hover:bg-navy-800';
+    @endphp
+    <div class="grid gap-6 lg:grid-cols-4" x-data="{ tab: $wire.entangle('tab') }">
         <nav class="card h-fit space-y-1 p-2">
             @foreach ($this->tabs() as $key => [$label, $icon])
-                <button wire:click="$set('tab', '{{ $key }}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $tab === $key ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300' : 'text-slate-600 dark:text-navy-200 hover:bg-slate-50 dark:hover:bg-navy-800' }}">
+                @php $hasError = $errors->hasAny(collect($groups[$key] ?? [])->map(fn ($f) => isset($f['image']) ? 'uploads.'.$f['image'] : 'form.'.$f['key'])->all()); @endphp
+                <button type="button" @click="tab = @js($key)"
+                        class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $tab === $key ? $activeClass : $idleClass }}"
+                        :class="tab === @js($key) ? @js($activeClass) : @js($idleClass)">
                     <x-icon :name="$icon" class="size-4" /> {{ $label }}
+                    @if ($hasError)<span class="ml-auto size-2 rounded-full bg-rose-500" title="Ada isian yang perlu diperbaiki"></span>@endif
                 </button>
             @endforeach
         </nav>
 
         <form wire:submit="save" class="card lg:col-span-3">
-            <div class="grid grid-cols-2 gap-5 p-6 sm:p-8">
-                @foreach ($groups[$tab] ?? [] as $f)
-                    <div class="{{ ($f['span'] ?? 2) === 1 ? 'col-span-2 sm:col-span-1' : 'col-span-2' }}" wire:key="{{ $tab }}-{{ $f['key'] ?? $f['image'] }}">
+            @foreach ($groups as $groupKey => $fields)
+            <div class="grid grid-cols-2 gap-5 p-6 sm:p-8" x-show="tab === @js($groupKey)" @if ($groupKey !== $tab) style="display: none" @endif wire:key="tab-{{ $groupKey }}">
+                @foreach ($fields as $f)
+                    <div class="{{ ($f['span'] ?? 2) === 1 ? 'col-span-2 sm:col-span-1' : 'col-span-2' }}" wire:key="{{ $groupKey }}-{{ $f['key'] ?? $f['image'] }}">
                         <label class="form-label">{{ $f['label'] }}</label>
                         @isset($f['image'])
                             @php $k = $f['image']; $existing = setting($k); $up = $uploads[$k] ?? null; @endphp
                             <div class="flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700 p-4">
                                 <div class="grid h-24 w-32 place-items-center overflow-hidden rounded-xl bg-slate-50 dark:bg-navy-800/50">
-                                    @if ($up)<img src="{{ $up->temporaryUrl() }}" class="size-full object-contain" alt="">
+                                    @if ($up)<img src="{{ $up->temporaryUrl() }}" x-bind:src="$store.uploadPreviews[@js($k)] || @js($up->temporaryUrl())" class="size-full object-contain" alt="">
                                     @elseif ($existing)<img src="{{ media($existing) }}" class="size-full object-contain" alt="">
                                     @else<x-icon name="image" class="size-8 text-slate-300 dark:text-navy-600" />@endif
                                 </div>
@@ -82,6 +92,7 @@
                     </div>
                 @endforeach
             </div>
+            @endforeach
             <div class="flex justify-end border-t border-slate-100 dark:border-navy-800 bg-slate-50/60 dark:bg-navy-800/40 px-6 py-4 sm:px-8">
                 <button class="btn-primary" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="save">Simpan perubahan</span>
