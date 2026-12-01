@@ -175,6 +175,7 @@
                                         $imageUpload = $uploads[$imageField] ?? null;
                                         $imageExisting = $current?->getAttribute($imageField);
                                         $imageUrl = $imageUpload ? $imageUpload->temporaryUrl() : ($imageExisting ? media($imageExisting) : null);
+                                        $imageSrcBinding = $imageUpload ? '$store.uploadPreviews['.\Illuminate\Support\Js::from($imageField).'] || '.\Illuminate\Support\Js::from($imageUrl) : null;
                                     @endphp
                                     @if ($imageUrl)
                                         <div x-data="photoFocus(@js($form[$name] ?? ''), @js($field['default'] ?? '50% 20%'), 'form.{{ $name }}')" class="grid gap-5 rounded-2xl border border-slate-200 p-4 sm:grid-cols-[1fr_auto] dark:border-navy-800">
@@ -182,7 +183,7 @@
                                                 <p class="mb-2 text-xs text-slate-500 dark:text-navy-300">Klik atau geser titik ke bagian wajah. Bagian ini akan selalu terlihat saat foto dipotong.</p>
                                                 <div class="relative inline-block max-w-full cursor-crosshair touch-none select-none overflow-hidden rounded-xl bg-slate-100 dark:bg-navy-800"
                                                      x-ref="area" @pointerdown="start($event)" @pointermove="move($event)" @pointerup="stop()" @pointercancel="stop()">
-                                                    <img src="{{ $imageUrl }}" alt="Foto untuk diatur posisinya" draggable="false" class="pointer-events-none block max-h-72 max-w-full">
+                                                    <img src="{{ $imageUrl }}" @if ($imageSrcBinding) x-bind:src="{{ $imageSrcBinding }}" @endif alt="Foto untuk diatur posisinya" draggable="false" class="pointer-events-none block max-h-72 max-w-full">
                                                     <span class="pointer-events-none absolute size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-gold-400/50 shadow-lg ring-2 ring-navy-950/40" :style="`left: ${x}%; top: ${y}%`"></span>
                                                 </div>
                                                 <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -198,11 +199,11 @@
                                             <div class="flex gap-4 sm:flex-col">
                                                 <div>
                                                     <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-navy-400">Kartu pegawai</p>
-                                                    <img src="{{ $imageUrl }}" alt="" class="aspect-[4/5] w-28 rounded-lg object-cover" :style="`object-position: ${value}`">
+                                                    <img src="{{ $imageUrl }}" @if ($imageSrcBinding) x-bind:src="{{ $imageSrcBinding }}" @endif alt="" class="aspect-[4/5] w-28 rounded-lg object-cover" :style="`object-position: ${value}`">
                                                 </div>
                                                 <div>
                                                     <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-navy-400">Bagan struktur</p>
-                                                    <img src="{{ $imageUrl }}" alt="" class="size-16 rounded-full object-cover" :style="`object-position: ${value}`">
+                                                    <img src="{{ $imageUrl }}" @if ($imageSrcBinding) x-bind:src="{{ $imageSrcBinding }}" @endif alt="" class="size-16 rounded-full object-cover" :style="`object-position: ${value}`">
                                                 </div>
                                             </div>
                                         </div>
@@ -221,7 +222,7 @@
                                         @if ($upload || $existing)
                                             <div class="flex items-center gap-4 rounded-xl border border-slate-200 dark:border-navy-800 p-3">
                                                 @if ($type === 'image')
-                                                    <img src="{{ $upload ? $upload->temporaryUrl() : media($existing) }}" alt="" class="h-20 w-28 rounded-lg object-cover">
+                                                    <img src="{{ $upload ? $upload->temporaryUrl() : media($existing) }}" @if ($upload) x-bind:src="$store.uploadPreviews[@js($name)] || @js($upload->temporaryUrl())" @endif alt="" class="h-20 w-28 rounded-lg object-cover">
                                                 @else
                                                     <span class="grid size-12 place-items-center rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400"><x-icon name="file" /></span>
                                                 @endif

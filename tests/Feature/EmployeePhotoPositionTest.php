@@ -38,6 +38,15 @@ class EmployeePhotoPositionTest extends TestCase
         $this->assertSame('35% 10%', $employee->fresh()->photo_position);
     }
 
+    public function test_new_upload_preview_prefers_the_local_browser_preview(): void
+    {
+        Livewire::test(Employees::class)
+            ->call('create')
+            ->set('uploads.photo', UploadedFile::fake()->image('foto.png', 400, 500))
+            ->assertSeeHtml('x-bind:src="$store.uploadPreviews[')
+            ->assertSeeHtml('File baru, belum disimpan');
+    }
+
     public function test_invalid_photo_position_is_rejected(): void
     {
         $employee = Employee::first();

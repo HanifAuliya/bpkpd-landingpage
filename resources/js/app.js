@@ -88,6 +88,21 @@ document.addEventListener('alpine:init', () => {
         },
     });
 
+    // Local preview (blob: URL) of the image just picked in a CMS upload field, keyed by field name. The
+    // server preview URL (signed Livewire route) can be blocked by the hosting CDN, so images prefer this.
+    Alpine.store('uploadPreviews', {});
+    document.addEventListener('change', (event) => {
+        const input = event.target;
+        const model = input instanceof HTMLInputElement && input.type === 'file' ? input.getAttribute('wire:model') : null;
+        if (!model?.startsWith('uploads.')) return;
+
+        const field = model.slice('uploads.'.length);
+        const previews = Alpine.store('uploadPreviews');
+        if (previews[field]) URL.revokeObjectURL(previews[field]);
+        const file = input.files?.[0];
+        previews[field] = file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+    }, true);
+
     // Animated number that counts up once it becomes visible.
     Alpine.data('counter', (target = 0, duration = 1600) => ({
         value: 0,
