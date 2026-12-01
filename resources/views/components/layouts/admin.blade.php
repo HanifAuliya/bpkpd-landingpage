@@ -101,7 +101,7 @@
             </div>
         </header>
 
-        <main class="p-4 sm:p-8">
+        <main class="admin-page-enter p-4 sm:p-8">
             {{ $slot }}
         </main>
     </div>

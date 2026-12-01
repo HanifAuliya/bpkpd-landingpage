@@ -1,21 +1,24 @@
 <x-layouts.public>
     {{-- HERO: foto gedung BPKPD (atau gambar carousel bila diunggah dari CMS) --}}
     <section x-data="slider({{ max($sliders->count(), 1) }})" class="relative isolate flex min-h-[calc(100svh-7.5rem)] flex-col overflow-hidden bg-navy-950 text-white lg:min-h-[680px]">
-        @forelse ($sliders as $i => $slide)
-            <div x-show="active === {{ $i }}" @if($i) x-cloak @endif
-                 x-transition:enter="transition duration-1000" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition duration-1000" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-                 class="absolute inset-0 -z-20 overflow-hidden">
-                @if ($slide->image)
-                    <img src="{{ media($slide->image) }}" alt="" class="size-full animate-kenburns object-cover">
-                @else
-                    <img src="{{ asset('images/gedung-bpkpd.jpg') }}" srcset="{{ asset('images/gedung-bpkpd-sm.jpg') }} 1200w, {{ asset('images/gedung-bpkpd.jpg') }} 2400w" sizes="100vw"
-                         alt="Gedung {{ setting('nama_dinas') }}" class="size-full animate-kenburns object-cover object-[62%_center]" @if($i === 0) fetchpriority="high" @endif>
-                @endif
-            </div>
-        @empty
-            <img src="{{ asset('images/gedung-bpkpd.jpg') }}" alt="Gedung {{ setting('nama_dinas') }}" class="absolute inset-0 -z-20 size-full animate-kenburns object-cover object-[62%_center]">
-        @endforelse
+        {{-- Lapisan foto dengan parallax halus saat di-scroll --}}
+        <div class="parallax absolute inset-0 -z-20" data-parallax="0.3">
+            @forelse ($sliders as $i => $slide)
+                <div x-show="active === {{ $i }}" @if($i) x-cloak @endif
+                     x-transition:enter="transition duration-1000" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+                     x-transition:leave="transition duration-1000" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+                     class="absolute inset-0 overflow-hidden">
+                    @if ($slide->image)
+                        <img src="{{ media($slide->image) }}" alt="" class="size-full animate-kenburns object-cover">
+                    @else
+                        <img src="{{ asset('images/gedung-bpkpd.jpg') }}" srcset="{{ asset('images/gedung-bpkpd-sm.jpg') }} 1200w, {{ asset('images/gedung-bpkpd.jpg') }} 2400w" sizes="100vw"
+                             alt="Gedung {{ setting('nama_dinas') }}" class="size-full animate-kenburns object-cover object-[62%_center]" @if($i === 0) fetchpriority="high" @endif>
+                    @endif
+                </div>
+            @empty
+                <img src="{{ asset('images/gedung-bpkpd.jpg') }}" alt="Gedung {{ setting('nama_dinas') }}" class="absolute inset-0 size-full animate-kenburns object-cover object-[62%_center]">
+            @endforelse
+        </div>
         <div class="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950 via-navy-950/85 to-navy-950/20"></div>
         <div class="absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t from-navy-950 via-navy-950/60 to-transparent"></div>
         <div class="bg-lines absolute inset-0 -z-10 [mask-image:linear-gradient(90deg,black,transparent_60%)]"></div>
@@ -24,18 +27,25 @@
         <p class="absolute right-8 top-1/2 hidden -translate-y-1/2 rotate-90 text-[11px] font-bold uppercase tracking-[0.5em] text-white/40 xl:block">Barabai &middot; Kalimantan Selatan</p>
 
         <div class="container-x flex flex-1 items-center pb-10 pt-14 sm:pt-16 lg:pt-20">
+            @php
+                $heroWords = preg_split('/\s+/', trim((string) setting('nama_dinas')));
+                $afterTitle = 250 + count($heroWords) * 70;
+            @endphp
             <div class="max-w-4xl">
-                <p class="glass inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-gold-300">
+                <p class="glass rise-in inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-gold-300" style="--delay: 80ms">
                     <span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-gold-400 opacity-60"></span><span class="relative inline-flex size-2 rounded-full bg-gold-400"></span></span>
                     Website Resmi Pemerintah Daerah
                 </p>
-                <h1 class="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">{{ setting('nama_dinas') }}</h1>
-                <div class="mt-5 flex items-center gap-4">
+                {{-- Judul muncul kata per kata --}}
+                <h1 class="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl" aria-label="{{ setting('nama_dinas') }}">
+                    @foreach ($heroWords as $index => $word)<span class="word-in" style="--delay: {{ 250 + $index * 70 }}ms" aria-hidden="true">{{ $word }}</span>{{ $loop->last ? '' : ' ' }}@endforeach
+                </h1>
+                <div class="rise-in mt-5 flex items-center gap-4" style="--delay: {{ $afterTitle }}ms">
                     <span class="h-px w-12 bg-gold-400"></span>
                     <p class="text-sm font-bold uppercase tracking-[0.3em] text-gold-300 sm:text-base">{{ setting('daerah') }}</p>
                 </div>
 
-                <div class="mt-7 grid max-w-xl">
+                <div class="rise-in mt-7 grid max-w-xl" style="--delay: {{ $afterTitle + 120 }}ms">
                     @forelse ($sliders as $i => $slide)
                         <div x-show="active === {{ $i }}" @if($i) x-cloak @endif class="[grid-area:1/1]"
                              x-transition:enter="transition duration-500 delay-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
@@ -55,7 +65,7 @@
                 </div>
 
                 @if ($sliders->count() > 1)
-                    <div class="mt-8 flex items-center gap-4">
+                    <div class="rise-in mt-8 flex items-center gap-4" style="--delay: {{ $afterTitle + 240 }}ms">
                         <span class="font-mono text-sm text-white/60"><span class="text-white" x-text="String(active + 1).padStart(2, '0')">01</span> / {{ str_pad($sliders->count(), 2, '0', STR_PAD_LEFT) }}</span>
                         <div class="flex gap-1.5">
                             @foreach ($sliders as $i => $slide)
@@ -83,7 +93,7 @@
         <div class="container-x pb-8 sm:pb-10">
             <div class="glass grid gap-px overflow-hidden rounded-2xl !bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($heroInfo as [$icon, $label, $value, $href])
-                    <a href="{{ $href }}" class="group flex items-center gap-4 bg-navy-950/50 p-5 transition hover:bg-navy-950/25">
+                    <a href="{{ $href }}" data-spotlight class="rise-in group flex items-center gap-4 bg-navy-950/50 p-5 transition hover:bg-navy-950/25" style="--delay: {{ $afterTitle + 300 + $loop->index * 90 }}ms">
                         <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gold-400/15 text-gold-300 transition group-hover:bg-gold-400 group-hover:text-navy-950"><x-icon :name="$icon" weight="duotone" class="size-5" /></span>
                         <span class="min-w-0">
                             <span class="block text-[11px] font-bold uppercase tracking-[0.18em] text-white/50">{{ $label }}</span>

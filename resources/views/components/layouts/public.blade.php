@@ -43,8 +43,10 @@
 <body class="flex min-h-screen flex-col font-sans">
     <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-navy-900">Langsung ke konten</a>
 
+    <div class="nav-progress" aria-hidden="true"></div>
+
     {{-- Top bar resmi --}}
-    <div class="bg-navy-950 text-xs text-navy-200 dark:border-b dark:border-navy-800">
+    <div class="vt-topbar bg-navy-950 text-xs text-navy-200 dark:border-b dark:border-navy-800">
         <div class="container-x flex h-10 items-center justify-between gap-4">
             <p class="flex min-w-0 items-center gap-2">
                 <x-icon name="landmark" class="size-4 text-gold-400" />
@@ -69,7 +71,7 @@
     {{-- Header --}}
     <header x-data="{ scrolled: false, open: false, progress: 0, track() { const max = document.documentElement.scrollHeight - innerHeight; this.scrolled = scrollY > 40; this.progress = max > 0 ? Math.min(scrollY / max, 1) : 0 } }"
             x-init="track()" @scroll.window.passive="track()" @resize.window="track()"
-            class="sticky top-0 z-50 border-b border-slate-200 bg-white/85 backdrop-blur-xl backdrop-saturate-150 transition-shadow dark:border-navy-800 dark:bg-navy-900/85"
+            class="vt-header sticky top-0 z-50 border-b border-slate-200 bg-white/85 backdrop-blur-xl backdrop-saturate-150 transition-shadow dark:border-navy-800 dark:bg-navy-900/85"
             :class="scrolled && 'shadow-lg shadow-navy-900/5 dark:shadow-black/30'">
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-gradient-to-r from-brand-500 via-brand-400 to-gold-400" :style="`transform: scaleX(${progress})`" style="transform: scaleX(0)"></div>
         <div class="container-x flex h-20 items-center justify-between gap-6">
@@ -87,16 +89,19 @@
                     @if (isset($item['children']))
                         <div x-data="{ show: false }" @mouseenter="show = true" @mouseleave="show = false" @keydown.escape="show = false" class="relative flex">
                             <button type="button" @click="show = !show" :aria-expanded="show"
-                                class="relative flex items-center gap-1 px-3.5 text-sm font-semibold transition xl:px-4 {{ $active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-700 hover:text-brand-700 dark:text-navy-100 dark:hover:text-brand-300' }}">
+                                class="group relative flex items-center gap-1 px-3.5 text-sm font-semibold transition xl:px-4 {{ $active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-700 hover:text-brand-700 dark:text-navy-100 dark:hover:text-brand-300' }}">
                                 {{ $item['label'] }}
-                                <x-icon name="chevron-down" class="size-4 transition" ::class="show && 'rotate-180'" />
-                                @if ($active)<span class="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-gold-500"></span>@endif
+                                <x-icon name="chevron-down" class="size-4 transition duration-300" ::class="show && 'rotate-180'" />
+                                <span @class(['nav-line', 'nav-indicator' => $active]) aria-hidden="true"></span>
                             </button>
-                            <div x-show="show" x-cloak x-transition.opacity.duration.150ms class="absolute left-0 top-full w-64 pt-px">
+                            <div x-show="show" x-cloak
+                                 x-transition:enter="transition duration-300 ease-[cubic-bezier(.16,1,.3,1)]" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
+                                 x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0 -translate-y-1"
+                                 class="absolute left-0 top-full w-64 pt-px">
                                 <div class="overflow-hidden rounded-b-xl border border-t-2 border-slate-200 border-t-brand-600 bg-white py-2 shadow-xl dark:border-navy-700 dark:border-t-brand-500 dark:bg-navy-900">
                                     @foreach ($item['children'] as $child)
-                                        <a href="{{ $child['url'] ?? route($child['route']) }}"
-                                           class="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-800 dark:text-navy-100 dark:hover:bg-navy-800 dark:hover:text-white">
+                                        <a href="{{ $child['url'] ?? route($child['route']) }}" style="--i: {{ $loop->index }}"
+                                           class="menu-item-in flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:pl-5 hover:text-brand-800 dark:text-navy-100 dark:hover:bg-navy-800 dark:hover:text-white">
                                             <x-icon :name="$child['icon']" weight="duotone" class="size-5 text-brand-600 dark:text-brand-400" />
                                             {{ $child['label'] }}
                                         </a>
@@ -106,9 +111,9 @@
                         </div>
                     @else
                         <a href="{{ route($item['route']) }}" @if($active) aria-current="page" @endif
-                           class="relative flex items-center px-3.5 text-sm font-semibold transition xl:px-4 {{ $active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-700 hover:text-brand-700 dark:text-navy-100 dark:hover:text-brand-300' }}">
+                           class="group relative flex items-center px-3.5 text-sm font-semibold transition xl:px-4 {{ $active ? 'text-brand-700 dark:text-brand-300' : 'text-slate-700 hover:text-brand-700 dark:text-navy-100 dark:hover:text-brand-300' }}">
                             {{ $item['label'] }}
-                            @if ($active)<span class="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-gold-500"></span>@endif
+                            <span @class(['nav-line', 'nav-indicator' => $active]) aria-hidden="true"></span>
                         </a>
                     @endif
                 @endforeach
@@ -131,20 +136,24 @@
         {{-- Menu mobile --}}
         <div x-show="open" x-cloak x-collapse class="border-t border-slate-200 lg:hidden dark:border-navy-800">
             <nav class="container-x max-h-[70vh] space-y-1 overflow-y-auto py-4">
+                @php $mobileIndex = 0; @endphp
                 @foreach ($nav as $item)
                     @if (isset($item['children']))
-                        <p class="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-navy-400">{{ $item['label'] }}</p>
+                        <p class="menu-item-in px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-navy-400" style="--i: {{ $mobileIndex++ }}">{{ $item['label'] }}</p>
                         @foreach ($item['children'] as $child)
-                            <a href="{{ $child['url'] ?? route($child['route']) }}" @click="open = false" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-700 hover:bg-slate-50 dark:text-navy-100 dark:hover:bg-navy-800">
+                            <a href="{{ $child['url'] ?? route($child['route']) }}" @click="open = false" style="--i: {{ $mobileIndex++ }}" class="menu-item-in flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-700 hover:bg-slate-50 dark:text-navy-100 dark:hover:bg-navy-800">
                                 <x-icon :name="$child['icon']" class="size-4 text-brand-600 dark:text-brand-400" /> {{ $child['label'] }}
                             </a>
                         @endforeach
                     @else
-                        <a href="{{ route($item['route']) }}" class="block rounded-lg px-3 py-2.5 font-semibold {{ $isActive($item) ? 'bg-brand-50 text-brand-800 dark:bg-navy-800 dark:text-brand-300' : 'text-slate-800 hover:bg-slate-50 dark:text-white dark:hover:bg-navy-800' }}">{{ $item['label'] }}</a>
+                        <a href="{{ route($item['route']) }}" style="--i: {{ $mobileIndex++ }}" class="menu-item-in relative block rounded-lg px-3 py-2.5 font-semibold {{ $isActive($item) ? 'bg-brand-50 text-brand-800 dark:bg-navy-800 dark:text-brand-300' : 'text-slate-800 hover:bg-slate-50 dark:text-white dark:hover:bg-navy-800' }}">
+                            @if ($isActive($item))<span class="absolute inset-y-2 left-0 w-[3px] rounded-r bg-gold-500" aria-hidden="true"></span>@endif
+                            {{ $item['label'] }}
+                        </a>
                     @endif
                 @endforeach
                 @if ($socials->isNotEmpty())
-                    <div class="mt-3 flex items-center gap-2 border-t border-slate-200 px-3 pt-4 dark:border-navy-800">
+                    <div class="menu-item-in mt-3 flex items-center gap-2 border-t border-slate-200 px-3 pt-4 dark:border-navy-800" style="--i: {{ $mobileIndex }}">
                         <span class="mr-1 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-navy-400">Ikuti kami</span>
                         @foreach ($socials as $social)
                             <a href="{{ $social->url }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($social->platform) }}" class="grid size-10 place-items-center rounded-xl border border-slate-200 text-navy-700 dark:border-navy-700 dark:text-navy-100">

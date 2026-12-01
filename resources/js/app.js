@@ -18,6 +18,48 @@ function initReveal() {
     items.forEach((el) => io.observe(el));
 }
 
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Spotlight: one delegated listener feeds the cursor position to the hovered [data-spotlight] card.
+document.addEventListener('pointermove', (event) => {
+    const card = event.target.closest?.('[data-spotlight]');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
+    card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
+}, { passive: true });
+
+// Parallax: shift [data-parallax] layers while their section is on screen (one rAF per frame).
+let parallaxQueued = false;
+function updateParallax() {
+    parallaxQueued = false;
+    document.querySelectorAll('[data-parallax]').forEach((el) => {
+        const rect = el.parentElement.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+        const speed = parseFloat(el.dataset.parallax) || 0.25;
+        el.style.setProperty('--parallax', `${Math.round(-rect.top * speed)}px`);
+    });
+}
+window.addEventListener('scroll', () => {
+    if (parallaxQueued || prefersReducedMotion()) return;
+    parallaxQueued = true;
+    requestAnimationFrame(updateParallax);
+}, { passive: true });
+
+// Gold progress line while the next page loads (regular same-site links only).
+document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.target && link.target !== '_self') return;
+    if (link.hasAttribute('download') || link.hasAttribute('wire:navigate')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol)) return;
+    if (url.pathname === location.pathname && url.search === location.search) return; // same page or #anchor
+    document.documentElement.classList.add('is-navigating');
+});
+// Coming back via the back/forward cache should not leave the bar running.
+window.addEventListener('pageshow', () => document.documentElement.classList.remove('is-navigating'));
+
 // Keep the theme class after wire:navigate page swaps.
 function applyTheme() {
     let saved = null;

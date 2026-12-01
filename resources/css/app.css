@@ -167,16 +167,131 @@
 }
 
 /* Animasi muncul saat di-scroll (dibuat halus, tidak berlebihan) */
-[data-reveal] { opacity: 0; transition: opacity .7s ease-out, transform .7s ease-out; transition-delay: var(--delay, 0ms); }
-[data-reveal="up"] { transform: translateY(16px); }
-[data-reveal="left"] { transform: translateX(-16px); }
-[data-reveal="right"] { transform: translateX(16px); }
-[data-reveal="zoom"] { transform: scale(.98); }
-[data-reveal].is-visible { opacity: 1; transform: none; }
+:root { --ease-out-expo: cubic-bezier(.16, 1, .3, 1); }
+
+/* Muncul saat di-scroll: geser + dari buram ke tajam, kurva lambat di akhir */
+[data-reveal] {
+    opacity: 0;
+    filter: blur(6px);
+    transition: opacity .9s var(--ease-out-expo), transform 1s var(--ease-out-expo), filter .9s var(--ease-out-expo);
+    transition-delay: var(--delay, 0ms);
+}
+[data-reveal="up"] { transform: translateY(28px); }
+[data-reveal="left"] { transform: translateX(-28px); }
+[data-reveal="right"] { transform: translateX(28px); }
+[data-reveal="zoom"] { transform: scale(.96); }
+[data-reveal].is-visible { opacity: 1; transform: none; filter: none; }
+
+/* Garis emas pada label seksi "tumbuh" saat judul muncul */
+.eyebrow::before { transform-origin: left; transition: transform .9s var(--ease-out-expo) .25s; }
+[data-reveal]:not(.is-visible) .eyebrow::before { transform: scaleX(0); }
+
+/* Judul hero/halaman: kata muncul bergantian saat halaman dibuka */
+@keyframes word-in {
+    from { opacity: 0; transform: translateY(.45em) rotate(2deg); filter: blur(8px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+.word-in { display: inline-block; animation: word-in .9s var(--ease-out-expo) both; animation-delay: var(--delay, 0ms); }
+.rise-in { animation: rise-in 1s var(--ease-out-expo) both; animation-delay: var(--delay, 0ms); }
+
+/* Sorotan cahaya mengikuti kursor pada kartu ([data-spotlight], posisi diisi app.js) */
+[data-spotlight] { position: relative; isolation: isolate; }
+[data-spotlight]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .4s ease;
+    background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), var(--spot-color, rgb(221 178 67 / .16)), transparent 65%);
+}
+[data-spotlight]:hover::after { opacity: 1; }
+
+/* Kilau melintas di tombol emas saat disorot */
+.btn-gold { position: relative; overflow: hidden; isolation: isolate; }
+.btn-gold::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / .55) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform .8s var(--ease-out-expo);
+}
+.btn-gold:hover::after { transform: translateX(120%); }
+
+/* Transisi pindah halaman (View Transitions API, browser yang belum mendukung tetap pindah biasa).
+   Header & top bar diberi nama sendiri sehingga tetap diam; hanya isi halaman yang berganti. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+}
+@keyframes page-out { to { opacity: 0; transform: translateY(-14px); filter: blur(4px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } }
+::view-transition-old(root) { animation: page-out .3s var(--ease-out-expo) both; }
+::view-transition-new(root) { animation: page-in .55s var(--ease-out-expo) .05s both; }
+.vt-topbar { view-transition-name: site-topbar; }
+.vt-header { view-transition-name: site-header; }
+::view-transition-group(site-topbar), ::view-transition-group(site-header) { animation-duration: .25s; }
+
+/* Menu utama: garis bawah per item. Item aktif = penanda emas yang "meluncur" ke menu baru saat pindah halaman
+   (diberi view-transition-name sendiri); item lain menampilkan garis tipis yang tumbuh dari tengah saat disorot. */
+.nav-line {
+    position: absolute;
+    inset: auto .75rem 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: rgb(221 178 67 / .7);
+    transform: scaleX(0);
+    transition: transform .4s var(--ease-out-expo);
+}
+.group:hover > .nav-line, .group:focus-visible > .nav-line { transform: scaleX(1); }
+.nav-line.nav-indicator { background: var(--color-gold-500); transform: none; view-transition-name: nav-indicator; }
+::view-transition-group(nav-indicator) { animation-duration: .6s; animation-timing-function: var(--ease-out-expo); }
+@keyframes indicator-in { from { transform: scaleX(0); } }
+@supports not (view-transition-name: none) {
+    .nav-line.nav-indicator { animation: indicator-in .6s var(--ease-out-expo) .1s both; }
+}
+
+/* Item dropdown & menu HP muncul bergantian setiap kali dibuka */
+@keyframes menu-item-in { from { opacity: 0; transform: translateX(-10px); } }
+.menu-item-in { animation: menu-item-in .45s var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 40ms + 60ms); }
+
+/* Garis progres emas di atas layar selama halaman berikutnya dimuat (class diatur app.js) */
+.nav-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: 3px;
+    pointer-events: none;
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0;
+    background: linear-gradient(90deg, var(--color-brand-400), var(--color-gold-400));
+    box-shadow: 0 0 12px rgb(221 178 67 / .6);
+}
+html.is-navigating .nav-progress { opacity: 1; transform: scaleX(.85); transition: transform 2.5s cubic-bezier(.1, .7, .2, 1), opacity .2s; }
+
+/* CMS (wire:navigate): isi halaman masuk dengan halus, bar progres Livewire senada warna situs */
+@keyframes admin-enter { from { opacity: 0; transform: translateY(12px); } }
+.admin-page-enter { animation: admin-enter .45s var(--ease-out-expo) backwards; }
+#nprogress .bar { background: linear-gradient(90deg, var(--color-brand-400), var(--color-gold-400)) !important; height: 3px !important; }
+#nprogress .peg { box-shadow: 0 0 10px var(--color-gold-400), 0 0 5px var(--color-gold-400) !important; }
+
+/* Parallax halus foto hero (nilai --parallax diisi app.js saat scroll) */
+.parallax { translate: 0 var(--parallax, 0px); will-change: translate; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    [data-reveal] { opacity: 1; transform: none; }
+    [data-reveal] { opacity: 1; transform: none; filter: none; }
+    .parallax { translate: none; }
+    [data-spotlight]::after { display: none; }
+    .nav-progress { display: none; }
 }
 
 /* Lampiran file di editor dimatikan; gambar diunggah lewat field gambar. */

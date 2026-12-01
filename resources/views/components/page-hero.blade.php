@@ -5,7 +5,7 @@
     <div class="bg-lines absolute inset-0 -z-10 [mask-image:linear-gradient(90deg,black,transparent_70%)]"></div>
     <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-brand-500 via-gold-400 to-transparent"></div>
     <div class="container-x py-14 sm:py-20">
-        <nav class="glass inline-flex flex-wrap items-center gap-2 rounded-full px-4 py-1.5 text-sm text-navy-200" aria-label="Breadcrumb">
+        <nav class="glass rise-in inline-flex flex-wrap items-center gap-2 rounded-full px-4 py-1.5 text-sm text-navy-200" aria-label="Breadcrumb">
             <a href="{{ route('home') }}" class="flex items-center gap-1.5 hover:text-white"><x-icon name="home" class="size-4" /> Beranda</a>
             @foreach ($crumbs as $label => $url)
                 <x-icon name="chevron-right" class="size-3.5 text-white/40" />
@@ -13,11 +13,14 @@
             @endforeach
         </nav>
         @if ($eyebrow)
-            <p class="mt-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-gold-300"><span class="h-px w-10 bg-gold-400"></span>{{ $eyebrow }}</p>
+            <p class="rise-in mt-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.25em] text-gold-300" style="--delay: 120ms"><span class="h-px w-10 bg-gold-400"></span>{{ $eyebrow }}</p>
         @endif
-        <h1 class="mt-4 max-w-4xl text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">{{ $title }}</h1>
+        @php $titleWords = preg_split('/\s+/', trim((string) $title)); @endphp
+        <h1 class="mt-4 max-w-4xl text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl" aria-label="{{ $title }}">
+            @foreach ($titleWords as $index => $word)<span class="word-in" style="--delay: {{ 180 + min($index, 12) * 60 }}ms" aria-hidden="true">{{ $word }}</span>{{ $loop->last ? '' : ' ' }}@endforeach
+        </h1>
         @if ($subtitle)
-            <p class="mt-5 max-w-2xl text-lg leading-8 text-navy-200">{{ $subtitle }}</p>
+            <p class="rise-in mt-5 max-w-2xl text-lg leading-8 text-navy-200" style="--delay: {{ 260 + min(count($titleWords), 12) * 60 }}ms">{{ $subtitle }}</p>
         @endif
         {{ $slot }}
     </div>

@@ -1,6 +1,6 @@
 @props(['post', 'delay' => 0])
 {{-- Kartu berita bergaya sama dengan kartu Sambutan Kepala Badan --}}
-<article class="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-ink text-white shadow-xl shadow-navy-900/10 transition duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-navy-900/25 dark:bg-navy-900 dark:shadow-black/30 dark:ring-1 dark:ring-white/10" data-reveal="up" style="--delay: {{ $delay }}ms">
+<article data-spotlight class="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-ink text-white shadow-xl shadow-navy-900/10 transition duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-navy-900/25 dark:bg-navy-900 dark:shadow-black/30 dark:ring-1 dark:ring-white/10" data-reveal="up" style="--delay: {{ $delay }}ms">
     <a href="{{ route('berita.show', $post) }}" class="relative block aspect-[16/10] overflow-hidden bg-gradient-to-br from-brand-700 to-ink" tabindex="-1" aria-hidden="true">
         <x-post-thumb :post="$post" class="transition duration-700 group-hover:scale-105" />
         <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/10 to-transparent dark:from-navy-900"></div>

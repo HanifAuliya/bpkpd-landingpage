@@ -18,7 +18,7 @@
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @foreach ($stats as [$label, $value, $icon, $route])
-            <a href="{{ route($route) }}" wire:navigate class="card card-hover group flex items-center gap-5 p-6">
+            <a href="{{ route($route) }}" wire:navigate data-spotlight style="--spot-color: rgb(13 148 136 / .12)" class="card card-hover group flex items-center gap-5 p-6">
                 <span class="grid size-14 place-items-center rounded-2xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 transition group-hover:bg-brand-700 group-hover:text-white"><x-icon :name="$icon" weight="duotone" class="size-7" /></span>
                 <div>
                     <p class="text-3xl font-extrabold text-slate-900 dark:text-white" x-data="counter({{ $value }}, 900)" x-text="value">{{ $value }}</p>

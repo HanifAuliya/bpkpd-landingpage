@@ -1,6 +1,6 @@
 @props(['service', 'delay' => 0])
 {{-- Kartu layanan online: putih, berubah gradasi gelap saat disorot --}}
-<a href="{{ $service->url }}" target="_blank" rel="noopener" data-reveal="up" style="--delay: {{ $delay }}ms"
+<a href="{{ $service->url }}" target="_blank" rel="noopener" data-reveal="up" data-spotlight style="--delay: {{ $delay }}ms"
    class="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-8 transition duration-500 hover:-translate-y-2 hover:border-transparent hover:shadow-2xl hover:shadow-brand-900/15 dark:border-navy-800 dark:bg-navy-900">
     <div class="absolute inset-0 bg-gradient-to-br from-brand-700 to-ink opacity-0 transition duration-500 group-hover:opacity-100"></div>
     <div class="bg-lines absolute inset-0 opacity-0 transition duration-500 group-hover:opacity-100"></div>
