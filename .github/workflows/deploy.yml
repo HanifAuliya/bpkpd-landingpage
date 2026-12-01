@@ -115,7 +115,7 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_APP_DIR: ${{ vars.FTP_APP_DIR }}
+          FTP_PUBLIC_DIR: ${{ vars.FTP_PUBLIC_DIR }}
         run: |
           hook() { curl -sS $ORIGIN --max-time 300 -o "$2" -w '%{http_code}' -X POST \
             -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/$1" || echo 000; }
@@ -124,8 +124,8 @@ jobs:
           if [ "$code" = "200" ]; then echo "Deploy hook sudah versi terbaru."; exit 0; fi
           if [ "$code" != "404" ]; then echo "::error::Server tidak menjawab dengan benar (HTTP $code)."; head -c 300 status.json; exit 1; fi
 
-          if [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ] || [ -z "$FTP_APP_DIR" ]; then
-            echo "::error::Deploy hook di server versi lama. Isi secret FTP_USERNAME/FTP_PASSWORD dan variable FTP_APP_DIR untuk pemasangan otomatis."
+          if [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::error::Deploy hook di server versi lama. Isi secret FTP_USERNAME/FTP_PASSWORD untuk pemasangan otomatis."
             exit 1
           fi
 
@@ -133,27 +133,40 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
           host=$(printf '%s' "$APP_URL" | sed -E 's#^https?://([^/:]+).*#\1#')
-          app="${FTP_APP_DIR%/}"; app="${app#/}"
           ftp_open="set dns:order inet; set ftp:passive-mode true; set ftp:ssl-force true; set ftp:ssl-protect-data true
             set ftp:ssl-copy-sid true; set ssl:verify-certificate true; set ssl:check-hostname false
             set net:timeout 60; set net:max-retries 3; set cmd:fail-exit true
             open --env-password -u \"$FTP_USERNAME\" \"ftp://$ip\""
 
-          # Folder awal akun FTP berbeda-beda (root akun, folder domain, atau public_html): cari folder aplikasi
-          # yang berisi artisan, utamakan yang berada di samping public_html domain (yang dipakai index.php).
+          # Folder awal akun FTP berbeda-beda (root akun, folder domain, atau public_html). Folder aplikasi yang
+          # dipakai situs ditentukan dari $appPath di index.php folder publik subdomain; artisan harus ada di sana.
           echo "Folder awal FTP:"; lftp -c "$ftp_open; pwd; cls -1" || true
+          pub_dir="${FTP_PUBLIC_DIR:-public_html/${host%%.*}}"; pub_dir="${pub_dir%/}"; pub_dir="${pub_dir#/}"
           dir=""
-          for candidate in "domains/${host#*.}/$app" "domains/$host/$app" "../$app" "$app" "/domains/${host#*.}/$app" "/$app"; do
+          for pub in "domains/${host#*.}/$pub_dir" "$pub_dir" "domains/$host/public_html"; do
+            line=$(lftp -c "$ftp_open; cat \"$pub/index.php\"" 2>/dev/null | grep -m1 -E '^\s*\$appPath\s*=' || true)
+            [ -n "$line" ] || continue
+            echo "index.php di $pub: $line"
+            if [[ "$line" =~ __DIR__\.\'(/[^\']*)\' ]]; then
+              candidate=$(realpath -m --relative-to=/ftp "/ftp/$pub${BASH_REMATCH[1]}")
+            elif [[ "$line" =~ \'(/home/[^/\']+/[^\']*)\' ]]; then
+              candidate=$(printf '%s' "${BASH_REMATCH[1]}" | sed -E 's#^/home/[^/]+/##')
+            else
+              continue
+            fi
             if lftp -c "$ftp_open; cls -1 \"$candidate/artisan\"" >/dev/null 2>&1; then dir="$candidate"; break; fi
+            echo "::warning::$candidate/artisan tidak ditemukan lewat FTP"
           done
-          [ -n "$dir" ] || { echo "::error::Folder aplikasi (berisi artisan) tidak ditemukan lewat FTP. Periksa variable FTP_APP_DIR."; exit 1; }
+          [ -n "$dir" ] || { echo "::error::Folder aplikasi yang dipakai index.php tidak ditemukan lewat FTP. Periksa variable FTP_PUBLIC_DIR."; exit 1; }
           echo "Folder aplikasi di FTP: $dir"
+          lftp -c "$ftp_open; cls -l \"$dir/routes/web.php\" \"$dir/app/Http/Controllers/DeployHookController.php\"" || true
 
           lftp -c "$ftp_open
             mkdir -p -f \"$dir/app/Support\"
             put -O \"$dir/app/Http/Controllers\" app/Http/Controllers/DeployHookController.php
             put -O \"$dir/app/Support\" app/Support/DeployPackage.php
-            put -O \"$dir/routes\" routes/web.php"
+            put -O \"$dir/routes\" routes/web.php
+            cls -l \"$dir/routes/web.php\" \"$dir/app/Http/Controllers/DeployHookController.php\""
 
           code=$(hook finish finish.json)
           jq -r '.output // .error // .' finish.json 2>/dev/null || cat finish.json
