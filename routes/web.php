@@ -32,7 +32,7 @@ Route::permanentRedirect('/kontak_kami', '/kontak');
 
 /* Deploy hook untuk hosting tanpa SSH (lihat DeployHookController) */
 Route::post('/_deploy/{action}', DeployHookController::class)
-    ->whereIn('action', ['down', 'finish', 'seed', 'up'])
+    ->whereIn('action', ['status', 'package', 'down', 'finish', 'seed', 'up'])
     // Tanpa grup web: sesi & cache database belum ada sebelum migrasi pertama. Token diperiksa di controller.
     ->withoutMiddleware('web')
     ->name('deploy.hook');

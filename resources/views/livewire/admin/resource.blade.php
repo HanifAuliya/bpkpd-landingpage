@@ -47,7 +47,7 @@
                                             @break
                                         @case('avatar')
                                             <div class="size-11 overflow-hidden rounded-full bg-brand-50 dark:bg-brand-950">
-                                                @if ($value)<img src="{{ media($value) }}" alt="" class="size-full object-cover object-top">@else<div class="grid size-full place-items-center text-brand-400 dark:text-brand-300"><x-icon name="user" class="size-5" /></div>@endif
+                                                @if ($value)<img src="{{ media($value) }}" alt="" class="size-full object-cover" style="object-position: {{ method_exists($record, 'photoPosition') ? $record->photoPosition() : 'center top' }}">@else<div class="grid size-full place-items-center text-brand-400 dark:text-brand-300"><x-icon name="user" class="size-5" /></div>@endif
                                             </div>
                                             @break
                                         @case('toggle')
@@ -167,6 +167,48 @@
                                             </button>
                                         @endforeach
                                     </div>
+                                    @break
+                                @case('position')
+                                    {{-- Titik fokus foto (object-position): klik/geser di foto atau pakai slider --}}
+                                    @php
+                                        $imageField = $field['image'];
+                                        $imageUpload = $uploads[$imageField] ?? null;
+                                        $imageExisting = $current?->getAttribute($imageField);
+                                        $imageUrl = $imageUpload ? $imageUpload->temporaryUrl() : ($imageExisting ? media($imageExisting) : null);
+                                    @endphp
+                                    @if ($imageUrl)
+                                        <div x-data="photoFocus(@js($form[$name] ?? ''), @js($field['default'] ?? '50% 20%'), 'form.{{ $name }}')" class="grid gap-5 rounded-2xl border border-slate-200 p-4 sm:grid-cols-[1fr_auto] dark:border-navy-800">
+                                            <div>
+                                                <p class="mb-2 text-xs text-slate-500 dark:text-navy-300">Klik atau geser titik ke bagian wajah. Bagian ini akan selalu terlihat saat foto dipotong.</p>
+                                                <div class="relative inline-block max-w-full cursor-crosshair touch-none select-none overflow-hidden rounded-xl bg-slate-100 dark:bg-navy-800"
+                                                     x-ref="area" @pointerdown="start($event)" @pointermove="move($event)" @pointerup="stop()" @pointercancel="stop()">
+                                                    <img src="{{ $imageUrl }}" alt="Foto untuk diatur posisinya" draggable="false" class="pointer-events-none block max-h-72 max-w-full">
+                                                    <span class="pointer-events-none absolute size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-gold-400/50 shadow-lg ring-2 ring-navy-950/40" :style="`left: ${x}%; top: ${y}%`"></span>
+                                                </div>
+                                                <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                                                    <label class="text-xs font-semibold text-slate-600 dark:text-navy-200">Horizontal <span class="font-normal text-slate-400" x-text="`${x}%`"></span>
+                                                        <input type="range" min="0" max="100" x-model.number="x" @input="commit()" class="mt-1 w-full accent-brand-600">
+                                                    </label>
+                                                    <label class="text-xs font-semibold text-slate-600 dark:text-navy-200">Vertikal <span class="font-normal text-slate-400" x-text="`${y}%`"></span>
+                                                        <input type="range" min="0" max="100" x-model.number="y" @input="commit()" class="mt-1 w-full accent-brand-600">
+                                                    </label>
+                                                </div>
+                                                <button type="button" @click="reset()" class="mt-3 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">Kembalikan ke posisi bawaan</button>
+                                            </div>
+                                            <div class="flex gap-4 sm:flex-col">
+                                                <div>
+                                                    <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-navy-400">Kartu pegawai</p>
+                                                    <img src="{{ $imageUrl }}" alt="" class="aspect-[4/5] w-28 rounded-lg object-cover" :style="`object-position: ${value}`">
+                                                </div>
+                                                <div>
+                                                    <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-navy-400">Bagan struktur</p>
+                                                    <img src="{{ $imageUrl }}" alt="" class="size-16 rounded-full object-cover" :style="`object-position: ${value}`">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <p class="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-navy-700 dark:text-navy-300">Unggah foto terlebih dulu untuk mengatur posisinya.</p>
+                                    @endif
                                     @break
                                 @case('image')
                                 @case('file')

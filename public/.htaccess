@@ -23,8 +23,3 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
-
-# Catatan sinkronisasi workflow Deploy (FTP) tidak boleh dibuka dari web.
-<FilesMatch "^\.ftp-deploy">
-    Require all denied
-</FilesMatch>

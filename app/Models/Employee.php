@@ -76,6 +76,20 @@ class Employee extends Model
         ];
     }
 
+    /** Titik fokus bawaan: tengah, agak ke atas (umumnya posisi wajah pada pas foto). */
+    public const DEFAULT_PHOTO_POSITION = '50% 20%';
+
+    /** Pola nilai titik fokus yang sah: "x% y%" dengan x, y 0–100. */
+    public const PHOTO_POSITION_PATTERN = '/^(100|[1-9]?\d)% (100|[1-9]?\d)%$/';
+
+    /** Nilai CSS object-position yang aman dipakai di atribut style. */
+    public function photoPosition(): string
+    {
+        return preg_match(self::PHOTO_POSITION_PATTERN, (string) $this->photo_position)
+            ? $this->photo_position
+            : self::DEFAULT_PHOTO_POSITION;
+    }
+
     /** Inisial nama untuk avatar tanpa foto. */
     public function initials(): string
     {

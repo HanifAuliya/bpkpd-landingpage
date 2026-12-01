@@ -18,7 +18,7 @@ use Livewire\WithPagination;
  *
  * Subclass cukup menentukan model, kolom tabel, dan field formulir.
  * Tipe field: text, textarea, richtext, number, url, email, date, datetime,
- * toggle, select, icon, image, file, password.
+ * toggle, select, icon, image, file, password, position (titik fokus foto; 'image' => nama field gambar).
  */
 #[Layout('components.layouts.admin')]
 abstract class Resource extends Component
@@ -218,6 +218,8 @@ abstract class Resource extends Component
                     'url' => ['url:http,https', 'max:500'],
                     'email' => ['email', 'max:150'],
                     'number' => ['integer', 'min:0', 'max:999999'],
+                    // Titik fokus foto "x% y%" (0-100); mencegah nilai CSS lain masuk ke atribut style.
+                    'position' => ['regex:/^(100|[1-9]?\d)% (100|[1-9]?\d)%$/'],
                     'toggle' => ['boolean'],
                     'date', 'datetime' => ['date'],
                     'select' => ['in:'.implode(',', array_keys($field['options'] ?? []))],

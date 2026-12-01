@@ -10,7 +10,7 @@
 <div {{ $attributes->class(['relative flex rounded-2xl', $styles['card']]) }}>
     <span @class(['grid place-items-center overflow-hidden rounded-full font-extrabold', $styles['avatar'], 'mx-auto' => $variant !== 'member'])>
         @if ($employee->photo)
-            <img src="{{ media($employee->photo) }}" alt="{{ $employee->name }}" loading="lazy" class="size-full object-cover object-top">
+            <img src="{{ media($employee->photo) }}" alt="{{ $employee->name }}" loading="lazy" class="size-full object-cover" style="object-position: {{ $employee->photoPosition() }}">
         @else
             {{ $employee->initials() }}
         @endif

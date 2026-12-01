@@ -36,6 +36,7 @@ class Employees extends Resource
             'nip' => ['label' => 'NIP', 'span' => 1],
             'sort_order' => ['label' => 'Urutan', 'type' => 'number', 'span' => 1],
             'photo' => ['label' => 'Foto', 'type' => 'image', 'hint' => 'Rasio 4:5, latar polos.', 'directory' => 'pegawai'],
+            'photo_position' => ['label' => 'Posisi foto', 'type' => 'position', 'image' => 'photo', 'default' => Employee::DEFAULT_PHOTO_POSITION],
         ];
     }
 }

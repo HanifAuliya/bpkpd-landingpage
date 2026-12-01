@@ -128,6 +128,34 @@ document.addEventListener('alpine:init', () => {
         destroy() { clearInterval(this.timer); },
     }));
 
+    // Photo focal point picker ("x% y%" for CSS object-position), synced to a Livewire property.
+    Alpine.data('photoFocus', (initial, fallback, model) => ({
+        x: 50,
+        y: 20,
+        dragging: false,
+        init() { this.apply(initial) || this.apply(fallback); },
+        apply(value) {
+            const match = /^(\d{1,3})% (\d{1,3})%$/.exec(value || '');
+            if (!match) return false;
+            this.x = Math.min(100, +match[1]);
+            this.y = Math.min(100, +match[2]);
+            return true;
+        },
+        get value() { return `${this.x}% ${this.y}%`; },
+        commit() { this.$wire.set(model, this.value, false); },
+        pick(event) {
+            const rect = this.$refs.area.getBoundingClientRect();
+            const clamp = (n) => Math.round(Math.min(100, Math.max(0, n)));
+            this.x = clamp(((event.clientX - rect.left) / rect.width) * 100);
+            this.y = clamp(((event.clientY - rect.top) / rect.height) * 100);
+            this.commit();
+        },
+        start(event) { this.dragging = true; event.currentTarget.setPointerCapture?.(event.pointerId); this.pick(event); },
+        move(event) { if (this.dragging) this.pick(event); },
+        stop() { this.dragging = false; },
+        reset() { this.apply(fallback); this.commit(); },
+    }));
+
     // Trix editor bound to a Livewire property.
     Alpine.data('richtext', (model) => ({
         init() {

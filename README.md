@@ -84,82 +84,56 @@ Cek keamanan & performa sebelum online:
 
 ## Deploy otomatis ke Hostinger (paket tanpa SSH)
 
-Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) berjalan setiap kali workflow **Tests** di `main` lolos
-(atau manual dari tab **Actions → Deploy → Run workflow**): build di GitHub (`composer --no-dev`, `npm run build`),
-upload lewat FTPS terenkripsi dengan `lftp` (hanya file yang berubah, dibandingkan lewat hash SHA-256), lalu memanggil deploy hook `POST /_deploy/finish` untuk migrasi dan cache.
+Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (**Test & Deploy**) berjalan setiap push ke `main`
+(atau manual dari **Actions → Test & Deploy → Run workflow**):
 
-Struktur di hosting — kode aplikasi di luar `public_html` sehingga `.env` dan `storage` tidak bisa diakses dari web:
+1. **test**: menjalankan seluruh tes (PHP 8.4).
+2. **deploy** (hanya bila tes lolos): build di GitHub (`composer --no-dev`, `npm run build`), lalu
+   - `POST /_deploy/status` membaca commit yang terpasang di server;
+   - hanya file yang berubah sejak commit itu dikemas menjadi satu zip (`vendor` ikut hanya bila `composer.lock` berubah);
+   - `POST /_deploy/package` mengirim zip lewat HTTPS dan server mengekstraknya;
+   - `POST /_deploy/finish` menjalankan migrasi, `storage:link`, dan cache ulang.
+
+Semua request dikirim langsung ke server asal (IP di `FTP_SERVER`) dengan `--resolve`, karena CDN Hostinger kadang
+memblokir server GitHub. Hook hanya menerima header `X-Deploy-Token` yang cocok dengan `DEPLOY_TOKEN` (min. 32 karakter)
+dan tidak pernah menimpa `.env`, `storage/`, atau `public/index.php` versi hosting.
+
+Struktur di hosting (contoh subdomain `bpkpdhst`) — kode aplikasi di luar `public_html`:
 
 ```
-domains/<domain>/
-├── laravel/        ← aplikasi (diisi workflow) + file .env buatan sendiri
-└── public_html/    ← isi folder public/ + index.php khusus (diisi workflow)
+(root akun hosting)
+├── bpkpdhst/                 ← aplikasi + .env
+└── public_html/
+    └── bpkpdhst/             ← isi folder public/ + index.php khusus (.github/hostinger/index.php)
 ```
 
-### 1. Persiapan sekali di hPanel
+### Pengaturan GitHub (Settings → Secrets and variables → Actions)
 
-1. **Website → PHP Configuration**: pilih PHP 8.3 atau lebih baru; pastikan ekstensi `pdo_mysql`, `fileinfo`, `gd`, `mbstring` aktif.
-2. **Databases → MySQL**: buat database dan user, catat nama, user, dan password.
-3. **Files → File Manager** di `domains/<domain>/`: buat folder `laravel`, lalu **kosongkan** `public_html`
-   (hapus `default.php`/`index.html` bawaan Hostinger).
-4. Di `laravel/` buat file `.env` (isi minimal di bawah). `APP_KEY` dibuat di komputer lokal dengan
-   `php artisan key:generate --show`, dan `DEPLOY_TOKEN` dengan `php -r "echo bin2hex(random_bytes(32));"`.
-
-   ```
-   APP_NAME="BPKPD HST"
-   APP_ENV=production
-   APP_KEY=base64:...
-   APP_DEBUG=false
-   APP_URL=https://<domain>
-   APP_LOCALE=id
-   APP_TIMEZONE=Asia/Makassar
-   DEPLOY_TOKEN=<64 karakter acak>
-
-   DB_CONNECTION=mysql
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_DATABASE=<nama database>
-   DB_USERNAME=<user database>
-   DB_PASSWORD=<password database>
-
-   SESSION_DRIVER=database
-   SESSION_SECURE_COOKIE=true
-   CACHE_STORE=database
-   QUEUE_CONNECTION=database
-   LOG_LEVEL=error
-   MAIL_MAILER=log
-
-   ADMIN_EMAIL=<email admin>
-   ADMIN_PASSWORD=<password kuat, hanya dipakai saat seed pertama>
-   ```
-5. **Files → FTP Accounts**: catat host, username, dan password FTP. Perhatikan folder awal (root) akun FTP
-   untuk menentukan `FTP_APP_DIR` dan `FTP_PUBLIC_DIR` di bawah.
-6. **Advanced → Cron Jobs**: tambahkan perintah tiap menit
-   `/usr/bin/php /home/<user>/domains/<domain>/laravel/artisan schedule:run`.
-
-### 2. Pengaturan di GitHub
-
-**Settings → Secrets and variables → Actions** (opsional: buat environment `production` di **Settings → Environments**
-untuk persetujuan manual sebelum deploy).
-
-| Jenis | Nama | Contoh / keterangan |
+| Jenis | Nama | Isi |
 |---|---|---|
-| Secret | `FTP_SERVER` | Host FTP dari hPanel |
-| Secret | `FTP_USERNAME` | Username FTP |
-| Secret | `FTP_PASSWORD` | Password FTP |
 | Secret | `DEPLOY_TOKEN` | Sama persis dengan `DEPLOY_TOKEN` di `.env` server |
-| Variable | `APP_URL` | `https://<domain>` |
-| Variable | `FTP_APP_DIR` | `domains/<domain>/laravel/` (relatif dari root FTP, diakhiri `/`) |
-| Variable | `FTP_PUBLIC_DIR` | `domains/<domain>/public_html/` (diakhiri `/`) |
-| Variable (opsional) | `PHP_VERSION` | Versi PHP di hPanel, bawaan `8.3` |
-| Variable (opsional) | `APP_RELATIVE_PATH` | Path dari `public_html` ke aplikasi, bawaan `../laravel` |
+| Secret | `FTP_SERVER` | IP server dari hPanel (mis. `145.79.9.42`), dipakai untuk melewati CDN |
+| Variable | `APP_URL` | `https://<subdomain>.<domain>` |
+| Variable (opsional) | `PHP_VERSION` | Versi PHP di hPanel, bawaan `8.4` |
 
-### 3. Deploy pertama
+### Pemasangan pertama (sekali saja)
 
-1. **Actions → Deploy → Run workflow**. Upload pertama cukup lama (folder `vendor`); deploy berikutnya hanya mengirim file yang berubah.
-2. Isi data awal **sekali saja** (hook menolak bila database sudah berisi data):
-   `curl -X POST -H "X-Deploy-Token: <DEPLOY_TOKEN>" https://<domain>/_deploy/seed`
-3. Masuk ke `https://<domain>/admin` dengan `ADMIN_EMAIL`/`ADMIN_PASSWORD`, lalu segera ganti password lewat **Akun Saya**.
+Server harus sudah berisi aplikasi agar hook bisa menerima paket. Buat build produksi (`composer install --no-dev`,
+`npm run build`) di folder terpisah, susun dua folder seperti struktur di atas (ganti `__APP_PATH__` di
+`.github/hostinger/index.php` dengan path relatif ke folder aplikasi, mis. `../../bpkpdhst`), unggah sebagai zip lewat
+File Manager lalu ekstrak, buat `.env` produksi, kemudian jalankan:
 
-Setelah itu cukup `git push` ke `main`: tes berjalan, dan bila lolos situs otomatis ter-deploy. Selama upload situs masuk
-mode perawatan dan otomatis aktif kembali, juga bila deploy gagal di tengah jalan.
+```
+curl --resolve <host>:443:<ip> -X POST -H "X-Deploy-Token: <TOKEN>" https://<host>/_deploy/finish
+curl --resolve <host>:443:<ip> -X POST -H "X-Deploy-Token: <TOKEN>" https://<host>/_deploy/seed
+```
+
+Setelah itu cukup `git push` ke `main`. Deploy pertama lewat workflow mengirim seluruh file aplikasi (tanpa `vendor`
+bila `composer.lock` sama), berikutnya hanya file yang berubah.
+
+### Catatan `.env` produksi
+
+`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain (pengaman Host header menolak domain lain),
+`DB_HOST=localhost` dengan database & user MySQL dari hPanel (`u<akun>_...`), `SESSION_SECURE_COOKIE=true`.
+Bila mengubah `.env`, hapus `bootstrap/cache/config.php` atau jalankan hook `finish` agar cache konfigurasi diperbarui.
+Cron (opsional, untuk memangkas data kunjungan lama): `/usr/bin/php /home/<user>/domains/<domain>/<folder-aplikasi>/artisan schedule:run`.

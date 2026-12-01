@@ -19,7 +19,7 @@
                             <x-icon name="arrow-right" class="size-4 -rotate-45 text-slate-300 dark:text-navy-600" />
                         @endif
                         <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold {{ $row['depth'] === 0 ? 'bg-navy-900 text-gold-300' : 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300' }}">
-                            @if ($employee->photo)<img src="{{ media($employee->photo) }}" alt="" class="size-full object-cover object-top">@else{{ $employee->initials() }}@endif
+                            @if ($employee->photo)<img src="{{ media($employee->photo) }}" alt="" class="size-full object-cover" style="object-position: {{ $employee->photoPosition() }}">@else{{ $employee->initials() }}@endif
                         </span>
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-bold text-slate-900 dark:text-white">{{ $employee->name }}</p>

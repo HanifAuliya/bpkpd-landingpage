@@ -14,7 +14,7 @@
                          class="card overflow-hidden text-center" data-reveal="up" style="--delay: {{ ($i % 8) * 50 }}ms">
                         <div class="relative aspect-[4/5] overflow-hidden bg-slate-100 dark:bg-navy-800">
                             @if ($e->photo)
-                                <img src="{{ media($e->photo) }}" alt="{{ $e->name }}" loading="lazy" class="size-full object-cover object-top">
+                                <img src="{{ media($e->photo) }}" alt="{{ $e->name }}" loading="lazy" class="size-full object-cover" style="object-position: {{ $e->photoPosition() }}">
                             @else
                                 <div class="grid size-full place-items-center">
                                     <span class="grid size-24 place-items-center rounded-full border-4 border-white bg-brand-700 text-3xl font-extrabold text-white shadow dark:border-navy-900">
