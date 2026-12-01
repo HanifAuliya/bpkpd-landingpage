@@ -57,6 +57,23 @@ jobs:
           done
           exit $missing
 
+      # CDN Hostinger (proteksi bot) kadang memblokir server GitHub dengan 403. Panggilan deploy hook
+      # dikirim langsung ke server asal (IP yang sama dengan FTP_SERVER) lewat --resolve; HTTPS & verifikasi
+      # sertifikat untuk nama domain tetap berlaku.
+      - name: Route deploy hook to origin server
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          host=$(printf '%s' "$APP_URL" | sed -E 's#^https?://([^/:]+).*#\1#')
+          ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
+          if [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ORIGIN=--resolve $host:443:$ip" >> "$GITHUB_ENV"
+            echo "Deploy hook langsung ke server asal ($ip), tanpa CDN"
+          else
+            echo "ORIGIN=--globoff" >> "$GITHUB_ENV"
+            echo "::warning::FTP_SERVER bukan IP: deploy hook lewat CDN (bisa terkena blokir 403)"
+          fi
+
       - name: Setup PHP (samakan dengan versi PHP di hPanel)
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
@@ -82,7 +99,7 @@ jobs:
       - name: Enable maintenance mode
         # Gagal wajar pada deploy pertama (aplikasi belum ada), jadi tidak menghentikan workflow.
         run: |
-          curl -sS -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/down" || true
+          curl -sS $ORIGIN --max-time 300 -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/down" || true
 
       # Upload memakai lftp (FTPS penuh): server Hostinger mewajibkan sesi TLS dipakai ulang di koneksi data.
       # Hanya file yang berubah (berdasarkan hash SHA-256) yang dikirim; lihat .github/hostinger/ftp-plan.py.
@@ -107,11 +124,11 @@ jobs:
 
       - name: Migrate, cache, and go live
         run: |
-          response=$(curl -sS -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/finish")
+          response=$(curl -sS $ORIGIN --max-time 300 -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/finish")
           echo "$response" | jq -r '.output // .error // .'
           echo "$response" | jq -e '.ok == true' > /dev/null
 
       - name: Bring site back up if deploy failed
         if: failure()
         run: |
-          curl -sS -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/up" || true
+          curl -sS $ORIGIN --max-time 300 -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/up" || true
