@@ -108,6 +108,48 @@ jobs:
             echo "::warning::FTP_SERVER bukan IP: deploy lewat CDN (bisa terkena blokir 403)"
           fi
 
+      # Sekali saja: bila server masih memakai deploy hook lama (belum ada /_deploy/status), kirim file hook
+      # terbaru lewat FTPS lalu jalankan finish agar route baru aktif. Deploy berikutnya tidak memerlukan FTP.
+      - name: Bootstrap deploy hook (bila perlu)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_APP_DIR: ${{ vars.FTP_APP_DIR }}
+        run: |
+          hook() { curl -sS $ORIGIN --max-time 300 -o "$2" -w '%{http_code}' -X POST \
+            -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/$1" || echo 000; }
+
+          code=$(hook status status.json)
+          if [ "$code" = "200" ]; then echo "Deploy hook sudah versi terbaru."; exit 0; fi
+          if [ "$code" != "404" ]; then echo "::error::Server tidak menjawab dengan benar (HTTP $code)."; head -c 300 status.json; exit 1; fi
+
+          if [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ] || [ -z "$FTP_APP_DIR" ]; then
+            echo "::error::Deploy hook di server versi lama. Isi secret FTP_USERNAME/FTP_PASSWORD dan variable FTP_APP_DIR untuk pemasangan otomatis."
+            exit 1
+          fi
+
+          echo "Deploy hook di server versi lama: memasang versi baru lewat FTPS"
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
+          dir="${FTP_APP_DIR%/}"
+          lftp -c "set dns:order inet; set ftp:passive-mode true; set ftp:ssl-force true; set ftp:ssl-protect-data true
+            set ftp:ssl-copy-sid true; set ssl:verify-certificate true; set ssl:check-hostname false
+            set net:timeout 60; set net:max-retries 5; set cmd:fail-exit true
+            open --env-password -u \"$FTP_USERNAME\" \"ftp://$ip\"
+            mkdir -p -f \"$dir/app/Support\"
+            put -O \"$dir/app/Http/Controllers\" app/Http/Controllers/DeployHookController.php
+            put -O \"$dir/app/Support\" app/Support/DeployPackage.php
+            put -O \"$dir/routes\" routes/web.php"
+
+          code=$(hook finish finish.json)
+          jq -r '.output // .error // .' finish.json 2>/dev/null || cat finish.json
+          [ "$code" = "200" ] || { echo "::error::finish gagal setelah memasang hook (HTTP $code)."; exit 1; }
+
+          code=$(hook status status.json)
+          [ "$code" = "200" ] || { echo "::error::Hook baru belum aktif (HTTP $code)."; head -c 300 status.json; exit 1; }
+          echo "Deploy hook baru aktif."
+
       # Hanya file yang berubah sejak commit yang terpasang di server. vendor/ ikut hanya bila composer.lock
       # di server berbeda; public/build selalu ikut (hasil build tidak disimpan di git).
       - name: Package
