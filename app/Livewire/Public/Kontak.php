@@ -3,6 +3,7 @@
 namespace App\Livewire\Public;
 
 use App\Models\Message;
+use App\Notifications\NewContactMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -46,7 +47,7 @@ class Kontak extends Component
         RateLimiter::hit($key, 600);
 
         if ($this->website === '') {
-            Message::create($this->only(['name', 'email', 'phone', 'subject', 'body']));
+            NewContactMessage::dispatchFor(Message::create($this->only(['name', 'email', 'phone', 'subject', 'body'])));
         }
 
         $this->reset(['name', 'email', 'phone', 'subject', 'body']);
@@ -55,6 +56,7 @@ class Kontak extends Component
 
     public function render()
     {
-        return view('livewire.public.kontak');
+        return view('livewire.public.kontak')
+            ->layoutData(['description' => 'Hubungi '.setting('nama_dinas').' '.setting('daerah').': alamat kantor, telepon, email, jam pelayanan, dan formulir pesan.']);
     }
 }

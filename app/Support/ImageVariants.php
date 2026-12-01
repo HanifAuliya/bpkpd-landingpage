@@ -19,6 +19,12 @@ class ImageVariants
 
     public const DIRECTORY = 'variants';
 
+    /** Sisi terpanjang maksimal file asli setelah upload (cukup untuk layar besar dan cetak sederhana). */
+    public const MAX_ORIGINAL = 2400;
+
+    /** Lebar JPEG untuk pratinjau tautan (og:image); WhatsApp/Facebook menyarankan ±1200 px. */
+    public const SHARE_WIDTH = 1200;
+
     private const SOURCE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 
     /** Batas piksel agar GD tidak kehabisan memori di shared hosting (± 40 MP). */
@@ -104,8 +110,13 @@ class ImageVariants
         }
 
         try {
-            $missing = array_filter(self::neededWidths($disk->path($path)), fn (int $width) => ! $disk->exists(self::variantPath($path, $width)));
-            if ($missing === []) {
+            // [path tujuan => [lebar, format]]: varian WebP sesuai kebutuhan + satu JPEG untuk pratinjau tautan.
+            $jobs = collect(self::neededWidths($disk->path($path)))
+                ->mapWithKeys(fn (int $width) => [self::variantPath($path, $width) => [$width, self::extension()]])
+                ->put(self::sharePath($path), [self::SHARE_WIDTH, 'jpg'])
+                ->reject(fn (array $job, string $destination) => $disk->exists($destination))
+                ->all();
+            if ($jobs === [] || self::neededWidths($disk->path($path)) === []) {
                 return 0;
             }
 
@@ -119,20 +130,30 @@ class ImageVariants
 
             $created = 0;
             $sourceWidth = imagesx($source);
-            foreach ($missing as $width) {
+            foreach ($jobs as $relative => [$width, $format]) {
                 $target = min($width, $sourceWidth);
                 $resized = imagescale($source, $target, (int) round(imagesy($source) * $target / $sourceWidth), IMG_BICUBIC);
                 if ($resized === false) {
                     continue;
                 }
-                imagealphablending($resized, false);
-                imagesavealpha($resized, true);
 
-                $destination = $disk->path(self::variantPath($path, $width));
+                if ($format === 'jpg') {
+                    // JPEG tidak punya transparansi: latar putih agar logo/PNG transparan tidak menjadi hitam.
+                    $flattened = imagecreatetruecolor(imagesx($resized), imagesy($resized));
+                    imagefill($flattened, 0, 0, imagecolorallocate($flattened, 255, 255, 255));
+                    imagecopy($flattened, $resized, 0, 0, 0, 0, imagesx($resized), imagesy($resized));
+                    imagedestroy($resized);
+                    $resized = $flattened;
+                } else {
+                    imagealphablending($resized, false);
+                    imagesavealpha($resized, true);
+                }
+
+                $destination = $disk->path($relative);
                 if (! is_dir(dirname($destination))) {
                     mkdir(dirname($destination), 0755, true);
                 }
-                $saved = self::extension() === 'webp' ? imagewebp($resized, $destination, 78) : imagejpeg($resized, $destination, 80);
+                $saved = $format === 'webp' ? imagewebp($resized, $destination, 78) : imagejpeg($resized, $destination, 80);
                 imagedestroy($resized);
                 $created += $saved ? 1 : 0;
             }
@@ -147,6 +168,72 @@ class ImageVariants
         }
     }
 
+    /**
+     * Perkecil file asli hasil upload agar sisi terpanjangnya maksimal MAX_ORIGINAL px (format tetap). Foto JPEG
+     * yang diputar lewat EXIF juga ditulis ulang tegak; data EXIF (termasuk lokasi GPS) ikut terbuang.
+     * Mengembalikan true bila file diubah. GIF (bisa animasi) dibiarkan.
+     */
+    public static function shrinkOriginal(string $path): bool
+    {
+        $disk = Storage::disk('public');
+        if (! self::isSupportedSource($path) || ! $disk->exists($path)) {
+            return false;
+        }
+
+        $file = $disk->path($path);
+        $info = @getimagesize($file);
+        if ($info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            return false;
+        }
+        $rotated = $info[2] === IMAGETYPE_JPEG && self::exifOrientation($file) !== 1;
+        if (max($info[0], $info[1]) <= self::MAX_ORIGINAL && ! $rotated) {
+            return false;
+        }
+
+        try {
+            if (self::memoryLimitBytes() < 512 * 1024 * 1024) {
+                @ini_set('memory_limit', '512M');
+            }
+            $image = self::load($file);
+            if ($image === null) {
+                return false;
+            }
+
+            $scale = min(1, self::MAX_ORIGINAL / max(imagesx($image), imagesy($image)));
+            if ($scale < 1) {
+                $resized = imagescale($image, (int) round(imagesx($image) * $scale), (int) round(imagesy($image) * $scale), IMG_BICUBIC);
+                imagedestroy($image);
+                if ($resized === false) {
+                    return false;
+                }
+                $image = $resized;
+            }
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+
+            $temporary = $file.'.tmp';
+            $saved = match ($info[2]) {
+                IMAGETYPE_JPEG => imagejpeg($image, $temporary, 85),
+                IMAGETYPE_PNG => imagepng($image, $temporary, 6),
+                IMAGETYPE_WEBP => imagewebp($image, $temporary, 85),
+            };
+            imagedestroy($image);
+
+            return $saved && rename($temporary, $file);
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /** Perkecil file asli lalu buat variannya; dipanggil setelah upload gambar di CMS. */
+    public static function processUpload(string $path): void
+    {
+        self::shrinkOriginal($path);
+        self::generate($path);
+    }
+
     /** Hapus file upload beserta semua variannya. */
     public static function deleteWithOriginal(?string $path): void
     {
@@ -154,8 +241,34 @@ class ImageVariants
             return;
         }
 
-        Storage::disk('public')->delete([$path, ...array_map(fn (int $width) => self::variantPath($path, $width), self::WIDTHS)]);
+        Storage::disk('public')->delete([$path, self::sharePath($path), ...array_map(fn (int $width) => self::variantPath($path, $width), self::WIDTHS)]);
         unset(self::$existing[$path]);
+    }
+
+    public static function sharePath(string $path): string
+    {
+        $info = pathinfo($path);
+        $directory = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'].'/';
+
+        return self::DIRECTORY.'/'.$directory.$info['filename'].'-share.jpg';
+    }
+
+    /**
+     * URL absolut gambar untuk pratinjau tautan (og:image): JPEG 1200 px yang didukung WhatsApp/Facebook,
+     * atau file asli bila versi itu belum dibuat; null untuk path kosong/eksternal.
+     */
+    public static function shareUrl(?string $path): ?string
+    {
+        if (blank($path) || str_starts_with($path, 'http') || str_starts_with($path, '/')) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+        if (self::isSupportedSource($path) && $disk->exists(self::sharePath($path))) {
+            return $disk->url(self::sharePath($path));
+        }
+
+        return $disk->exists($path) ? $disk->url($path) : null;
     }
 
     /** Hapus varian yang file aslinya sudah tidak ada. Mengembalikan jumlah file yang dihapus. */
@@ -169,7 +282,7 @@ class ImageVariants
 
         $removed = 0;
         foreach ($disk->allFiles(self::DIRECTORY) as $variant) {
-            $original = preg_replace('#^'.self::DIRECTORY.'/(.*)-\d+\.[a-z]+$#', '$1', $variant);
+            $original = preg_replace('#^'.self::DIRECTORY.'/(.*)-(\d+|share)\.[a-z]+$#', '$1', $variant);
             if (! $originals->has($original)) {
                 $disk->delete($variant);
                 $removed++;

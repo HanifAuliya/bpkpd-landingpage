@@ -12,6 +12,8 @@ use ZipArchive;
  * - Tidak pernah menimpa milik server: .env, storage/, database SQLite, public/index.php (versi khusus hosting),
  *   public/hot, dan public/storage.
  * - Path berbahaya (absolut, "..", byte nol, huruf drive) ditolak sehingga isi zip tidak bisa keluar dari folder tujuan.
+ * - File yang dihapus dari repo dicantumkan di entri ".deploy/deleted.txt" (satu path per baris) dan ikut dihapus
+ *   di server dengan aturan yang sama (path aman, bukan path yang dilindungi, hanya file).
  */
 class DeployPackage
 {
@@ -21,13 +23,15 @@ class DeployPackage
         'public/index.php', 'public/hot', 'public/storage', 'public/storage/*', '.git/*',
     ];
 
+    public const DELETED_MANIFEST = '.deploy/deleted.txt';
+
     public function __construct(
         private string $basePath,
         private string $publicPath,
     ) {}
 
     /**
-     * @return array{written: int, skipped: array<int, string>}
+     * @return array{written: int, skipped: array<int, string>, deleted: int}
      */
     public function extract(string $zipPath): array
     {
@@ -38,11 +42,17 @@ class DeployPackage
 
         $written = 0;
         $skipped = [];
+        $deletions = [];
 
         try {
             for ($index = 0; $index < $zip->numFiles; $index++) {
                 $name = (string) $zip->getNameIndex($index);
                 if (str_ends_with($name, '/')) {
+                    continue;
+                }
+                if ($name === self::DELETED_MANIFEST) {
+                    $deletions = preg_split('/\r?\n/', (string) $zip->getFromIndex($index), -1, PREG_SPLIT_NO_EMPTY);
+
                     continue;
                 }
 
@@ -63,7 +73,30 @@ class DeployPackage
             $zip->close();
         }
 
-        return ['written' => $written, 'skipped' => $skipped];
+        return ['written' => $written, 'skipped' => $skipped, 'deleted' => $this->delete($deletions)];
+    }
+
+    /**
+     * Hapus file yang sudah tidak ada di repo. Path mencurigakan atau dilindungi dilewati.
+     *
+     * @param  array<int, string>  $paths
+     */
+    private function delete(array $paths): int
+    {
+        $deleted = 0;
+        foreach ($paths as $path) {
+            $relative = $this->normalize(trim($path));
+            if ($relative === null || $this->isProtected($relative)) {
+                continue;
+            }
+
+            $target = $this->targetFor($relative);
+            if (is_file($target) && ! is_link($target) && @unlink($target)) {
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /** Ubah nama entri zip menjadi path relatif yang aman, atau null bila mencurigakan. */

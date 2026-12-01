@@ -96,6 +96,24 @@ class DeployPackageTest extends TestCase
         $this->postJson('/_deploy/status', [], ['X-Deploy-Token' => self::TOKEN])->assertJsonPath('sha', 'abcdef1234567');
     }
 
+    public function test_files_removed_from_the_repo_are_deleted_on_the_server(): void
+    {
+        File::ensureDirectoryExists($this->root.'/app/app/Lama');
+        file_put_contents($this->root.'/app/app/Lama/Usang.php', '<?php // usang');
+        file_put_contents($this->root.'/public_html/robots.txt', 'statis');
+        file_put_contents($this->root.'/app/.env', 'APP_KEY=rahasia');
+
+        $this->upload($this->makeZip([
+            'app/Baru.php' => '<?php // baru',
+            '.deploy/deleted.txt' => "app/Lama/Usang.php\npublic/robots.txt\n.env\n../keluar.php\n",
+        ]))->assertOk()->assertJson(['written' => 1, 'deleted' => 2]);
+
+        $this->assertFileDoesNotExist($this->root.'/app/app/Lama/Usang.php');
+        $this->assertFileDoesNotExist($this->root.'/public_html/robots.txt');
+        $this->assertSame('APP_KEY=rahasia', file_get_contents($this->root.'/app/.env'));
+        $this->assertFileDoesNotExist($this->root.'/app/.deploy/deleted.txt');
+    }
+
     public function test_existing_files_are_overwritten(): void
     {
         File::ensureDirectoryExists($this->root.'/app/config');

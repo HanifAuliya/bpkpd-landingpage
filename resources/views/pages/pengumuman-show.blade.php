@@ -1,4 +1,4 @@
-<x-layouts.public :title="$item->title">
+<x-layouts.public :title="$item->title" :description="$item->body" type="article">
     <x-page-hero eyebrow="Pengumuman" :title="$item->title" :crumbs="['Pengumuman' => route('pengumuman.index'), 'Detail' => null]">
         <p class="mt-6 flex items-center gap-2 text-sm text-navy-200"><x-icon name="calendar" class="size-4 text-gold-400" /> {{ $item->published_at?->translatedFormat('l, d F Y') }}</p>
     </x-page-hero>

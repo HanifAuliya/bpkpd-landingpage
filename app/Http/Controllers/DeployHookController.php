@@ -72,7 +72,7 @@ class DeployHookController extends Controller
     /**
      * Terima zip berisi file yang berubah, ekstrak, lalu catat commit yang kini terpasang.
      *
-     * @return array{written: int, skipped: int, sha: string}
+     * @return array{written: int, skipped: int, deleted: int, sha: string}
      */
     private function package(Request $request): array
     {
@@ -88,7 +88,7 @@ class DeployHookController extends Controller
         File::put($this->statePath(), $validated['sha']);
         $this->resetOpcache();
 
-        return ['written' => $result['written'], 'skipped' => count($result['skipped']), 'sha' => $validated['sha']];
+        return ['written' => $result['written'], 'skipped' => count($result['skipped']), 'deleted' => $result['deleted'], 'sha' => $validated['sha']];
     }
 
     /** Setelah upload: migrasi database, tautan storage, cache ulang, lalu keluar dari mode perawatan. */

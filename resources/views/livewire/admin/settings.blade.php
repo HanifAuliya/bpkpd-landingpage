@@ -30,6 +30,7 @@
             $text('telepon', 'Telepon', null, null, 1),
             $text('jam_layanan', 'Jam pelayanan', 'Satu baris per hari/jadwal.', 3),
             $text('maps_query', 'Lokasi peta', 'Teks pencarian Google Maps, misalnya nama kantor dan jalan.'),
+            $text('email_notifikasi', 'Email notifikasi pesan', 'Setiap pesan dari form Kontak dikirim ke alamat ini. Pisahkan beberapa email dengan koma; kosongkan untuk memakai email kontak di atas.'),
         ],
     ];
 @endphp
@@ -89,6 +90,13 @@
                             @error("form.{$f['key']}")<p class="form-error">{{ $message }}</p>@enderror
                         @endisset
                         @if ($f['hint'] ?? null)<p class="mt-1.5 text-xs text-slate-400 dark:text-navy-400">{{ $f['hint'] }}</p>@endif
+                        @if (($f['key'] ?? null) === 'email_notifikasi')
+                            <button type="button" wire:click="sendTestEmail" wire:loading.attr="disabled" wire:target="sendTestEmail" class="btn-outline mt-3 !py-2 text-xs">
+                                <x-icon name="inbox" class="size-4" />
+                                <span wire:loading.remove wire:target="sendTestEmail">Kirim email uji</span>
+                                <span wire:loading wire:target="sendTestEmail">Mengirim...</span>
+                            </button>
+                        @endif
                     </div>
                 @endforeach
             </div>

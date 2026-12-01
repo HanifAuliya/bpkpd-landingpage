@@ -1,4 +1,4 @@
-<x-layouts.public title="Profil">
+<x-layouts.public title="Profil" :description="'Profil '.setting('nama_dinas').' '.setting('daerah').': identitas, visi dan misi, tugas pokok, serta fungsi instansi.'">
     <x-page-hero eyebrow="Profil Instansi" :title="setting('nama_dinas')" :subtitle="setting('daerah')" :crumbs="['Profil' => null]" />
 
     <section class="py-16 sm:py-20">

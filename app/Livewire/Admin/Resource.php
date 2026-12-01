@@ -127,7 +127,7 @@ abstract class Resource extends Component
             if (in_array($field['type'] ?? 'text', ['image', 'file']) && isset($this->uploads[$name])) {
                 $data[$name] = $this->uploads[$name]->store($field['directory'] ?? Str::snake(class_basename($this->model())), 'public');
                 if ($field['type'] === 'image') {
-                    ImageVariants::generate($data[$name]);
+                    ImageVariants::processUpload($data[$name]);
                 }
                 if ($record?->getAttribute($name)) {
                     ImageVariants::deleteWithOriginal($record->getAttribute($name));

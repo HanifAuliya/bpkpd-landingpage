@@ -1,4 +1,4 @@
-<x-layouts.public :title="$post->title" :description="$post->summary()">
+<x-layouts.public :title="$post->title" :description="$post->summary()" :image="App\Support\ImageVariants::shareUrl($post->image)" type="article">
     <x-page-hero eyebrow="Berita" :title="$post->title" :crumbs="['Berita' => route('berita.index'), \Illuminate\Support\Str::limit($post->title, 40) => null]">
         <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-navy-200">
             <span class="flex items-center gap-2"><x-icon name="calendar" class="size-4 text-gold-400" /> {{ $post->published_at?->translatedFormat('l, d F Y') }}</span>

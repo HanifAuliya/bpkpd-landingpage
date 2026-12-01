@@ -181,6 +181,12 @@ jobs:
           if [[ "$base" =~ ^[0-9a-f]{7,40}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "Kirim file yang berubah sejak ${base:0:7}"
             git diff --name-only --diff-filter=ACMRT "$base" HEAD -- . "${excludes[@]}" > ../files.txt
+            # File yang dihapus/diganti nama di repo ikut dihapus di server (diproses DeployPackage).
+            git diff --no-renames --name-only --diff-filter=D "$base" HEAD -- . "${excludes[@]}" > ../deleted.txt
+            if [ -s ../deleted.txt ]; then
+              mkdir -p .deploy && cp ../deleted.txt .deploy/deleted.txt && echo '.deploy/deleted.txt' >> ../files.txt
+              echo "Dihapus di server: $(wc -l < ../deleted.txt) file"
+            fi
           else
             echo "::warning::Versi di server belum tercatat: kirim semua file aplikasi"
             git ls-files -- . "${excludes[@]}" > ../files.txt

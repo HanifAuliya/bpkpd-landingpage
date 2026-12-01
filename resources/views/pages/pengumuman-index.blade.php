@@ -1,4 +1,4 @@
-<x-layouts.public title="Pengumuman">
+<x-layouts.public title="Pengumuman" :description="'Pengumuman resmi terbaru dari '.setting('nama_dinas').' '.setting('daerah').'.'">
     <x-page-hero eyebrow="Informasi Publik" title="Pengumuman" subtitle="Informasi resmi dan pemberitahuan terbaru untuk masyarakat." :crumbs="['Pengumuman' => null]" />
 
     <section class="py-16 sm:py-20">

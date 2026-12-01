@@ -40,6 +40,6 @@ class DokumenIndex extends Component
                 ->paginate(15),
             'types' => Document::whereNotNull('type')->distinct()->orderBy('type')->pluck('type'),
             'years' => Document::whereNotNull('year')->distinct()->orderByDesc('year')->pluck('year'),
-        ]);
+        ])->layoutData(['description' => 'Dokumen publik '.setting('nama_dinas').' '.setting('daerah').': regulasi, laporan, dan formulir yang dapat diunduh.']);
     }
 }

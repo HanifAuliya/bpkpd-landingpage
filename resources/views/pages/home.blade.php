@@ -1,4 +1,4 @@
-<x-layouts.public>
+<x-layouts.public :description="setting('deskripsi') ?: setting('tagline')">
     {{-- HERO: foto gedung BPKPD (atau gambar carousel bila diunggah dari CMS) --}}
     <section x-data="slider({{ max($sliders->count(), 1) }})" class="relative isolate flex min-h-[calc(100svh-7.5rem)] flex-col overflow-hidden bg-navy-950 text-white lg:min-h-[680px]">
         {{-- Lapisan foto dengan parallax halus saat di-scroll --}}

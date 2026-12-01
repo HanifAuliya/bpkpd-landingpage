@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DeployHookController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\SeoController;
 use App\Livewire;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,12 @@ Route::controller(PageController::class)->group(function () {
 Route::get('/berita', Livewire\Public\BeritaIndex::class)->name('berita.index');
 Route::get('/dokumen', Livewire\Public\DokumenIndex::class)->name('dokumen');
 Route::get('/kontak', Livewire\Public\Kontak::class)->name('kontak');
+
+/* Mesin pencari: dibuat otomatis dari data (tanpa sesi/cookie) */
+Route::controller(SeoController::class)->withoutMiddleware('web')->group(function () {
+    Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
+    Route::get('/robots.txt', 'robots')->name('robots');
+});
 
 /* Alamat lama dari situs sebelumnya, supaya tautan lama tetap jalan */
 Route::permanentRedirect('/profil/tugas_fungsi', '/profil');

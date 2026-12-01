@@ -32,6 +32,6 @@ class BeritaIndex extends Component
         return view('livewire.public.berita-index', [
             'posts' => $posts,
             'featured' => $this->search === '' && $posts->currentPage() === 1 ? $posts->first() : null,
-        ]);
+        ])->layoutData(['description' => 'Berita dan kegiatan terbaru seputar keuangan, pajak, dan pendapatan daerah '.setting('daerah').'.']);
     }
 }

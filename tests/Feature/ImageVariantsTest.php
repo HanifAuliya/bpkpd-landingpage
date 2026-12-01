@@ -33,8 +33,8 @@ class ImageVariantsTest extends TestCase
     {
         $path = $this->storeImage('berita/besar.jpg', 1200, 800);
 
-        $this->assertSame(2, ImageVariants::generate($path));
-        Storage::disk('public')->assertExists(['variants/berita/besar-480.webp', 'variants/berita/besar-960.webp']);
+        $this->assertSame(3, ImageVariants::generate($path));
+        Storage::disk('public')->assertExists(['variants/berita/besar-480.webp', 'variants/berita/besar-960.webp', 'variants/berita/besar-share.jpg']);
         Storage::disk('public')->assertMissing('variants/berita/besar-1600.webp');
         $this->assertSame([480, 960], array_keys(ImageVariants::existing($path)));
         [$variantWidth] = getimagesize(Storage::disk('public')->path('variants/berita/besar-960.webp'));
@@ -48,7 +48,7 @@ class ImageVariantsTest extends TestCase
     {
         $path = $this->storeImage('pegawai/kecil.jpg', 300, 400);
 
-        $this->assertSame(1, ImageVariants::generate($path));
+        $this->assertSame(2, ImageVariants::generate($path));
         [$width] = getimagesize(Storage::disk('public')->path('variants/pegawai/kecil-480.webp'));
         $this->assertSame(300, $width);
     }
@@ -101,7 +101,7 @@ class ImageVariantsTest extends TestCase
         Storage::disk('public')->put('dokumen/laporan.pdf', 'pdf');
 
         $this->artisan('media:variants')
-            ->expectsOutputToContain('varian dibuat: 2, varian yatim dihapus: 1')
+            ->expectsOutputToContain('varian dibuat: 3, varian yatim dihapus: 1')
             ->assertSuccessful();
 
         Storage::disk('public')->assertExists('variants/berita/lama-960.webp');
@@ -120,6 +120,32 @@ class ImageVariantsTest extends TestCase
             ->assertSee('variants/galeri/acara-480.webp 480w', false)
             ->assertSee('loading="lazy"', false)
             ->assertSee('acara-1600.webp', false);
+    }
+
+    public function test_large_original_is_shrunk_and_small_one_left_untouched(): void
+    {
+        $large = $this->storeImage('galeri/kamera.jpg', 4000, 3000);
+        $small = $this->storeImage('galeri/kecil.jpg', 1200, 900);
+        $smallBefore = Storage::disk('public')->get($small);
+
+        $this->assertTrue(ImageVariants::shrinkOriginal($large));
+        $this->assertFalse(ImageVariants::shrinkOriginal($small));
+
+        [$width, $height] = getimagesize(Storage::disk('public')->path($large));
+        $this->assertSame([2400, 1800], [$width, $height]);
+        $this->assertSame($smallBefore, Storage::disk('public')->get($small));
+    }
+
+    public function test_share_url_prefers_the_jpeg_preview(): void
+    {
+        $path = $this->storeImage('berita/bagikan.png', 1600, 900);
+        $this->assertStringEndsWith('berita/bagikan.png', ImageVariants::shareUrl($path));
+
+        ImageVariants::generate($path);
+
+        $this->assertStringEndsWith('variants/berita/bagikan-share.jpg', ImageVariants::shareUrl($path));
+        $this->assertNull(ImageVariants::shareUrl(null));
+        $this->assertNull(ImageVariants::shareUrl('https://contoh.test/a.jpg'));
     }
 
     public function test_gallery_is_paginated(): void

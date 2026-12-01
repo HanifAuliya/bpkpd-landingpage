@@ -1,7 +1,11 @@
-@props(['title' => null, 'description' => null, 'transparent' => false])
+@props(['title' => null, 'description' => null, 'image' => null, 'type' => 'website', 'transparent' => false])
 @php
     $siteName = setting('nama_singkat', 'BPKPD').' '.setting('daerah', 'Kabupaten Hulu Sungai Tengah');
     $pageTitle = $title ? $title.' | '.$siteName : setting('nama_dinas').' | '.setting('daerah');
+    // Deskripsi & gambar pratinjau (Google, WhatsApp, Facebook): dari halaman bila ada, selain itu bawaan situs.
+    $metaDescription = str($description ?: setting('tagline'))->stripTags()->squish()->limit(160)->toString();
+    $metaImage = $image ?: asset('images/gedung-bpkpd.jpg');
+    $canonical = url()->current().(request()->integer('page') > 1 ? '?page='.request()->integer('page') : '');
     $nav = [
         ['label' => 'Beranda', 'route' => 'home'],
         ['label' => 'Profil', 'route' => 'profil', 'children' => [
@@ -29,12 +33,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $pageTitle }}</title>
-    <meta name="description" content="{{ $description ?? setting('tagline') }}">
+    <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $canonical }}">
+    <meta property="og:site_name" content="{{ $siteName }}">
+    <meta property="og:locale" content="id_ID">
     <meta property="og:title" content="{{ $pageTitle }}">
-    <meta property="og:description" content="{{ $description ?? setting('tagline') }}">
-    <meta property="og:type" content="website">
-    <meta property="og:image" content="{{ asset('images/gedung-bpkpd.jpg') }}">
-    <meta name="theme-color" content="#0a1220">
+    <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:type" content="{{ $type }}">
+    <meta property="og:url" content="{{ $canonical }}">
+    <meta property="og:image" content="{{ $metaImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    <meta name="twitter:image" content="{{ $metaImage }}">    <meta name="theme-color" content="#0a1220">
     <link rel="icon" href="{{ media(setting('logo'), asset('images/favicon-bpkpd.png')) }}">
     <x-theme-script />
     @vite(['resources/css/app.css', 'resources/js/app.js'])

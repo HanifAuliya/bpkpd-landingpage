@@ -1,4 +1,4 @@
-<x-layouts.public title="Galeri Foto">
+<x-layouts.public title="Galeri Foto" :description="'Dokumentasi foto kegiatan '.setting('nama_dinas').' '.setting('daerah').'.'">
     <x-page-hero eyebrow="Informasi Publik" title="Galeri Foto" subtitle="Dokumentasi kegiatan {{ setting('nama_singkat') }}." :crumbs="['Galeri' => null]" />
 
     @php $items = $photos->getCollection()->map(fn ($p) => ['src' => \App\Support\ImageVariants::url($p->image, 1600) ?? media($p->image), 'title' => $p->title, 'desc' => $p->description])->values(); @endphp

@@ -1,4 +1,4 @@
-<x-layouts.public title="Layanan">
+<x-layouts.public title="Layanan" :description="'Layanan publik '.setting('nama_dinas').' '.setting('daerah').': jenis layanan pajak dan retribusi daerah, persyaratan, serta layanan online.'">
     <x-page-hero eyebrow="Layanan Publik" title="Layanan & Persyaratan" subtitle="Semua layanan online dan persyaratannya dalam satu halaman." :crumbs="['Layanan' => null]" />
 
     <section class="py-16 sm:py-20">

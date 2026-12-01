@@ -1,4 +1,4 @@
-<x-layouts.public title="Struktur Organisasi">
+<x-layouts.public title="Struktur Organisasi" :description="'Struktur organisasi dan susunan pejabat '.setting('nama_dinas').' '.setting('daerah').'.'">
     <x-page-hero eyebrow="Profil" title="Struktur Organisasi" subtitle="Susunan pimpinan dan unit kerja {{ setting('nama_singkat') }} {{ setting('daerah') }}." :crumbs="['Profil' => route('profil'), 'Struktur Organisasi' => null]" />
 
     <section class="relative isolate overflow-hidden py-16 sm:py-20">
