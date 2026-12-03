@@ -91,11 +91,15 @@ if (previewSection) {
             el.append(frame);
         });
 
+        // Tell the CMS panel the framed section is ready, without waiting for every image or map (load event).
+        const ready = () => { if (window.parent !== window) window.parent.postMessage({ type: 'site-preview-ready' }, location.origin); };
+
         if (targets.length === 0) {
             const note = document.createElement('div');
             note.className = 'preview-empty';
             note.textContent = `Bagian dari menu ${menu} belum tampil di halaman ini karena belum ada isinya (atau semuanya nonaktif).`;
             document.body.append(note);
+            ready();
             return;
         }
         // Prefer a section in the page body over the top bar, header or footer (which may also be framed).
@@ -104,6 +108,7 @@ if (previewSection) {
         setTimeout(() => {
             const top = first.getBoundingClientRect().top + window.scrollY - 120;
             window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+            ready();
         }, 120);
     });
 }
@@ -322,6 +327,7 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('sitePreview', (locations) => ({
         locations,
         open: false,
+        started: false,
         active: 0,
         device: 'desktop',
         loading: true,
@@ -329,14 +335,37 @@ document.addEventListener('alpine:init', () => {
         scale: 1,
         height: 800,
 
+        init() {
+            // The preview page reports when its framed section is in view (see "CMS preview" above).
+            window.addEventListener('message', (event) => {
+                if (event.origin === location.origin && event.data?.type === 'site-preview-ready'
+                    && event.source === this.$refs.frame?.contentWindow) {
+                    this.loading = false;
+                }
+            });
+        },
+        // Start loading while the pointer is on the button, so the panel is usually ready on click.
+        warm() {
+            if (this.started) return;
+            this.active = this.preferredIndex();
+            this.started = true;
+            this.reload();
+        },
         show() {
-            // Profil Instansi: start at the location of the tab being edited.
+            const index = this.preferredIndex();
+            if (!this.started || index !== this.active) {
+                this.active = index;
+                this.started = true;
+                this.reload();
+            }
+            this.open = true;
+            this.$nextTick(() => this.fit());
+        },
+        // Profil Instansi: start at the location of the tab being edited.
+        preferredIndex() {
             const tab = this.$wire?.tab;
             const index = tab ? this.locations.findIndex((location) => location.tab === tab) : -1;
-            if (index >= 0) this.active = index;
-            this.open = true;
-            this.reload();
-            this.$nextTick(() => this.fit());
+            return index >= 0 ? index : this.active;
         },
         select(index) { this.active = index; this.reload(); },
         setDevice(device) { this.device = device; this.$nextTick(() => this.fit()); },

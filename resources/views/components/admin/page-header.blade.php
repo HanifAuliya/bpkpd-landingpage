@@ -12,7 +12,7 @@
                 wire:ignore agar iframe tidak dimuat ulang setiap kali komponen Livewire dirender ulang.
             --}}
             <div wire:ignore x-data="sitePreview(@js($previewLocations))" class="contents">
-                <button type="button" @click="show()" class="btn-outline">
+                <button type="button" @click="show()" @mouseenter="warm()" @focus="warm()" @touchstart.passive="warm()" class="btn-outline">
                     <x-icon name="eye" class="size-4" /> Lihat di website
                 </button>
 
@@ -64,7 +64,7 @@
 
                             <div x-ref="viewport" class="relative flex-1 overflow-hidden bg-slate-200/70 dark:bg-navy-950" @resize.window="fit()">
                                 <div class="mx-auto overflow-hidden bg-white shadow-xl" :class="device === 'mobile' ? 'mt-4 rounded-[1.75rem] ring-8 ring-navy-900' : ''" :style="frameBoxStyle">
-                                    <iframe x-ref="frame" :src="open ? src : 'about:blank'" @load="loading = false" title="Pratinjau website" class="block origin-top-left border-0 bg-white" :style="frameStyle"></iframe>
+                                    <iframe x-ref="frame" :src="started ? src : 'about:blank'" @load="loading = false" title="Pratinjau website" class="block origin-top-left border-0 bg-white" :style="frameStyle"></iframe>
                                 </div>
                                 <div x-show="loading" x-transition.opacity class="absolute inset-0 grid place-items-center bg-white/70 dark:bg-navy-950/70">
                                     <span class="flex items-center gap-3 text-sm font-semibold text-slate-600 dark:text-navy-200">
