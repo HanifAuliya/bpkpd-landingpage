@@ -43,6 +43,8 @@ class SecurityTest extends TestCase
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $this->assertStringContainsString("frame-ancestors 'self'", $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString("object-src 'none'", $response->headers->get('Content-Security-Policy'));
+        // Pratinjau "Lihat di website" di CMS memuat halaman situs sendiri dalam iframe.
+        $this->assertMatchesRegularExpression("/frame-src 'self'/", $response->headers->get('Content-Security-Policy'));
         $this->assertFalse($response->headers->has('X-Powered-By'));
     }
 

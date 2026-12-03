@@ -50,7 +50,7 @@ class SecurityHeaders
             "img-src 'self' data: blob:",
             "font-src 'self' data:",
             "connect-src 'self'",
-            'frame-src https://maps.google.com https://www.google.com',
+            "frame-src 'self' https://maps.google.com https://www.google.com",
             "frame-ancestors 'self'",
             "form-action 'self'",
             "base-uri 'self'",
