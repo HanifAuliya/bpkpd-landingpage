@@ -1,18 +1,18 @@
 <x-layouts.public title="Profil" :description="'Profil '.setting('nama_dinas').' '.setting('daerah').': identitas, visi dan misi, tugas pokok, serta fungsi instansi.'">
     <x-page-hero eyebrow="Profil Instansi" :title="setting('nama_dinas')" :subtitle="setting('daerah')" :crumbs="['Profil' => null]" />
 
-    <section class="py-16 sm:py-20">
+    <section data-preview="identitas" class="py-16 sm:py-20">
         <div class="container-x grid gap-12 lg:grid-cols-12 lg:gap-16">
             <div class="lg:col-span-7">
                 <x-section-heading eyebrow="Tentang" title="Siapa kami" />
                 <p class="mt-6 text-lg leading-8 text-slate-600 dark:text-navy-300" data-reveal="up">{{ setting('deskripsi') }}</p>
 
-                <div class="mt-14" id="tugas" data-reveal="up">
+                <div class="mt-14" id="tugas" data-reveal="up" data-preview="visi">
                     <span class="eyebrow">Tugas Pokok</span>
                     <p class="mt-5 rounded-xl border-l-4 border-gold-500 bg-slate-50 p-6 text-lg leading-8 text-slate-700 dark:bg-navy-900 dark:text-navy-100">{{ setting('tugas') }}</p>
                 </div>
 
-                <div class="mt-14" id="fungsi">
+                <div class="mt-14" id="fungsi" data-preview="visi">
                     <span class="eyebrow" data-reveal="up">Fungsi</span>
                     <ol class="card mt-5 divide-y divide-slate-100 dark:divide-navy-800">
                         @foreach (array_values(array_filter(explode("\n", (string) setting('fungsi')))) as $i => $fungsi)
@@ -27,7 +27,7 @@
 
             <aside class="lg:col-span-5">
                 <div class="sticky top-28 space-y-5">
-                    <div id="visi-misi" class="scroll-mt-28 rounded-xl bg-navy-900 p-7 text-white dark:border dark:border-navy-800" data-reveal="up">
+                    <div id="visi-misi" data-preview="visi" class="scroll-mt-28 rounded-xl bg-navy-900 p-7 text-white dark:border dark:border-navy-800" data-reveal="up">
                         <p class="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-gold-300"><span class="h-0.5 w-6 bg-gold-400"></span>Visi</p>
                         <p class="mt-3 text-xl font-extrabold leading-snug">&ldquo;{{ setting('visi') }}&rdquo;</p>
                         <p class="mt-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-gold-300"><span class="h-0.5 w-6 bg-gold-400"></span>Misi</p>

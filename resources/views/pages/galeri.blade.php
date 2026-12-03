@@ -2,7 +2,7 @@
     <x-page-hero eyebrow="Informasi Publik" title="Galeri Foto" subtitle="Dokumentasi kegiatan {{ setting('nama_singkat') }}." :crumbs="['Galeri' => null]" />
 
     @php $items = $photos->getCollection()->map(fn ($p) => ['src' => \App\Support\ImageVariants::url($p->image, 1600) ?? media($p->image), 'title' => $p->title, 'desc' => $p->description])->values(); @endphp
-    <section class="py-16 sm:py-20" x-data="{ items: @js($items), open: false, i: 0, show(n) { this.i = n; this.open = true }, next() { this.i = (this.i + 1) % this.items.length }, prev() { this.i = (this.i - 1 + this.items.length) % this.items.length } }"
+    <section data-preview="galeri" class="py-16 sm:py-20" x-data="{ items: @js($items), open: false, i: 0, show(n) { this.i = n; this.open = true }, next() { this.i = (this.i + 1) % this.items.length }, prev() { this.i = (this.i - 1 + this.items.length) % this.items.length } }"
              @keydown.escape.window="open = false" @keydown.arrow-right.window="open && next()" @keydown.arrow-left.window="open && prev()">
         <div class="container-x">
             @if ($photos->isEmpty())

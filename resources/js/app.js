@@ -69,6 +69,45 @@ function applyTheme() {
     if (window.Alpine?.store('theme')) window.Alpine.store('theme').dark = dark;
 }
 
+// CMS preview (?sorot=<section>&menu=<menu name>, opened in the CMS "Lihat di website" panel): frame the
+// sections that menu controls, label them, and scroll the first one into view.
+const previewParams = new URLSearchParams(location.search);
+const previewSection = previewParams.get('sorot');
+if (previewSection) {
+    document.addEventListener('DOMContentLoaded', () => {
+        const menu = previewParams.get('menu') || 'CMS';
+        document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'));
+        const targets = [...document.querySelectorAll('[data-preview]')]
+            .filter((el) => el.dataset.preview.split(/\s+/).includes(previewSection));
+
+        targets.forEach((el) => {
+            if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+            const frame = document.createElement('span');
+            frame.className = 'preview-frame';
+            frame.setAttribute('aria-hidden', 'true');
+            const badge = document.createElement('span');
+            badge.textContent = `Diatur dari menu ${menu}`;
+            frame.append(badge);
+            el.append(frame);
+        });
+
+        if (targets.length === 0) {
+            const note = document.createElement('div');
+            note.className = 'preview-empty';
+            note.textContent = `Bagian dari menu ${menu} belum tampil di halaman ini karena belum ada isinya (atau semuanya nonaktif).`;
+            document.body.append(note);
+            return;
+        }
+        // Prefer a section in the page body over the top bar, header or footer (which may also be framed).
+        const inBody = targets.filter((el) => !el.closest('header, footer, .vt-topbar'));
+        const first = (inBody.length ? inBody : targets).find((el) => el.offsetParent !== null) ?? targets[0];
+        setTimeout(() => {
+            const top = first.getBoundingClientRect().top + window.scrollY - 120;
+            window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+        }, 120);
+    });
+}
+
 // Scroll reveals start once the page loader has lifted (immediately when there is none).
 document.addEventListener('DOMContentLoaded', () => pageLoaderDone.then(initReveal));
 document.addEventListener('livewire:navigated', () => { applyTheme(); initReveal(); });
@@ -278,6 +317,47 @@ document.addEventListener('alpine:init', () => {
     }));
 
     // Photo focal point picker ("x% y%" for CSS object-position), synced to a Livewire property.
+    // CMS "Lihat di website": the public page in a side panel, scrolled to the section this menu controls.
+    // Desktop mode renders the page at 1280 px and scales it down to fit; HP mode shows it at 390 px.
+    Alpine.data('sitePreview', (locations) => ({
+        locations,
+        open: false,
+        active: 0,
+        device: 'desktop',
+        loading: true,
+        nonce: 0,
+        scale: 1,
+        height: 800,
+
+        show() {
+            // Profil Instansi: start at the location of the tab being edited.
+            const tab = this.$wire?.tab;
+            const index = tab ? this.locations.findIndex((location) => location.tab === tab) : -1;
+            if (index >= 0) this.active = index;
+            this.open = true;
+            this.reload();
+            this.$nextTick(() => this.fit());
+        },
+        select(index) { this.active = index; this.reload(); },
+        setDevice(device) { this.device = device; this.$nextTick(() => this.fit()); },
+        reload() { this.loading = true; this.nonce = Date.now(); },
+        get src() {
+            const url = new URL(this.locations[this.active].url, location.href);
+            url.searchParams.set('t', this.nonce);
+            return url.toString();
+        },
+        get pageWidth() { return this.device === 'desktop' ? 1280 : 390; },
+        fit() {
+            const viewport = this.$refs.viewport;
+            if (!viewport) return;
+            const available = this.device === 'desktop' ? viewport.clientWidth : viewport.clientWidth - 32;
+            this.scale = Math.min(1, available / this.pageWidth);
+            this.height = (viewport.clientHeight - (this.device === 'mobile' ? 32 : 0)) / this.scale;
+        },
+        get frameStyle() { return `width: ${this.pageWidth}px; height: ${this.height}px; transform: scale(${this.scale});`; },
+        get frameBoxStyle() { return `width: ${this.pageWidth * this.scale}px; height: ${this.height * this.scale}px;`; },
+    }));
+
     Alpine.data('photoFocus', (initial, fallback, model) => ({
         x: 50,
         y: 20,

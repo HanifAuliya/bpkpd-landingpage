@@ -1,7 +1,7 @@
 <x-layouts.public title="Struktur Organisasi" :description="'Struktur organisasi dan susunan pejabat '.setting('nama_dinas').' '.setting('daerah').'.'">
     <x-page-hero eyebrow="Profil" title="Struktur Organisasi" subtitle="Susunan pimpinan dan unit kerja {{ setting('nama_singkat') }} {{ setting('daerah') }}." :crumbs="['Profil' => route('profil'), 'Struktur Organisasi' => null]" />
 
-    <section class="relative isolate overflow-hidden py-16 sm:py-20">
+    <section data-preview="struktur" class="relative isolate overflow-hidden py-16 sm:py-20">
         <div class="bg-dots absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
         <div class="container-x">
             @forelse ($roots as $root)
@@ -37,7 +37,7 @@
             @endforelse
 
             @if (setting('struktur_image'))
-                <div x-data="{ zoom: false }" class="mt-20" data-reveal="up">
+                <div x-data="{ zoom: false }" class="mt-20" data-reveal="up" data-preview="pimpinan">
                     <x-section-heading eyebrow="Dokumen Resmi" title="Bagan struktur organisasi" subtitle="Bagan resmi sesuai peraturan yang berlaku. Klik gambar untuk memperbesar." />
                     <div class="card mt-8 overflow-hidden p-4 sm:p-8">
                         <x-img :path="setting('struktur_image')" :width="1600" sizes="(min-width: 1280px) 1150px, 100vw" alt="Bagan struktur organisasi {{ setting('nama_singkat') }}" x-on:click="zoom = true" class="mx-auto w-full cursor-zoom-in rounded-lg bg-white" />

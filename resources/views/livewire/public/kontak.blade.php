@@ -1,7 +1,7 @@
 <div>
     <x-page-hero eyebrow="Hubungi Kami" title="Kami siap membantu" subtitle="Sampaikan pertanyaan, saran, atau pengaduan seputar layanan kami." :crumbs="['Kontak' => null]" />
 
-    <section class="py-14 sm:py-16">
+    <section data-preview="kontak" class="py-14 sm:py-16">
         <div class="container-x grid gap-10 lg:grid-cols-12">
             <div class="space-y-4 lg:col-span-5">
                 @foreach ([

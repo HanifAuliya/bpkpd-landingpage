@@ -1,6 +1,6 @@
 <x-layouts.public :description="setting('deskripsi') ?: setting('tagline')">
     {{-- HERO: foto gedung BPKPD (atau gambar carousel bila diunggah dari CMS) --}}
-    <section x-data="slider({{ max($sliders->count(), 1) }})" class="relative isolate flex min-h-[calc(100svh-7.5rem)] flex-col overflow-hidden bg-navy-950 text-white lg:min-h-[680px]">
+    <section data-preview="carousel" x-data="slider({{ max($sliders->count(), 1) }})" class="relative isolate flex min-h-[calc(100svh-7.5rem)] flex-col overflow-hidden bg-navy-950 text-white lg:min-h-[680px]">
         {{-- Lapisan foto dengan parallax halus saat di-scroll --}}
         <div class="parallax absolute inset-0 -z-20" data-parallax="0.3">
             @forelse ($sliders as $i => $slide)
@@ -107,7 +107,7 @@
 
     {{-- Pengumuman berjalan --}}
     @if ($announcements->isNotEmpty())
-        <div class="border-b border-slate-200 bg-white dark:border-navy-800 dark:bg-navy-900">
+        <div data-preview="pengumuman" class="border-b border-slate-200 bg-white dark:border-navy-800 dark:bg-navy-900">
             <div class="container-x flex items-stretch">
                 <a href="{{ route('pengumuman.index') }}" class="flex shrink-0 items-center gap-2 bg-gold-400 px-4 text-xs font-extrabold uppercase tracking-[0.15em] text-navy-950">
                     <x-icon name="megaphone" class="size-4" /> <span class="hidden sm:inline">Pengumuman</span>
@@ -126,7 +126,7 @@
     @endif
 
     {{-- TENTANG & SAMBUTAN --}}
-    <section id="tentang" class="relative isolate scroll-mt-24 py-20 sm:py-28">
+    <section id="tentang" data-preview="identitas" class="relative isolate scroll-mt-24 py-20 sm:py-28">
         <div class="bg-dots absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_55%)]"></div>
         <div class="container-x grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
             <div class="lg:col-span-7">
@@ -152,7 +152,7 @@
             </div>
 
             {{-- Sambutan kepala --}}
-            <div class="relative lg:col-span-5 lg:mt-4" data-reveal="right">
+            <div class="relative lg:col-span-5 lg:mt-4" data-reveal="right" data-preview="pimpinan">
                 <div class="absolute -inset-4 -z-10 rotate-3 rounded-[2.5rem] bg-gradient-to-br from-brand-200 to-gold-300/60 dark:from-brand-900 dark:to-gold-500/25"></div>
                 <figure class="overflow-hidden rounded-[2rem] bg-ink text-white shadow-2xl dark:bg-navy-900 dark:ring-1 dark:ring-white/10">
                     <div class="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-brand-700 to-ink">
@@ -179,7 +179,7 @@
     </section>
 
     {{-- LAYANAN ONLINE --}}
-    <section class="relative overflow-hidden bg-slate-50 py-20 sm:py-28 dark:bg-navy-900/40">
+    <section data-preview="layanan" class="relative overflow-hidden bg-slate-50 py-20 sm:py-28 dark:bg-navy-900/40">
         <div class="container-x">
             <div class="flex flex-wrap items-end justify-between gap-6">
                 <x-section-heading number="02" eyebrow="Layanan Publik" title="Layanan online untuk wajib pajak" subtitle="Urus pajak daerah, BPHTB, dan PBB-P2 dari mana saja tanpa harus antre." />
@@ -194,7 +194,7 @@
     </section>
 
     {{-- BERITA & PENGUMUMAN --}}
-    <section class="isolate py-20 sm:py-28">
+    <section data-preview="berita pengumuman" class="isolate py-20 sm:py-28">
         <div class="container-x">
             <div class="flex flex-wrap items-end justify-between gap-6">
                 <x-section-heading number="03" eyebrow="Kabar Terbaru" title="Berita BPKPD" subtitle="Kegiatan dan informasi seputar keuangan, pajak, dan pendapatan daerah Hulu Sungai Tengah." />
@@ -257,7 +257,7 @@
     </section>
 
     {{-- VISI MISI --}}
-    <section class="relative isolate overflow-hidden bg-navy-900 py-24 text-white sm:py-32 dark:bg-navy-950">
+    <section data-preview="visi" class="relative isolate overflow-hidden bg-navy-900 py-24 text-white sm:py-32 dark:bg-navy-950">
         <img src="{{ asset('images/gedung-bpkpd-sm.jpg') }}" alt="" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover opacity-10 grayscale">
         <div class="absolute inset-0 -z-10 bg-gradient-to-b from-navy-900 via-navy-900/90 to-navy-900 dark:from-navy-950 dark:via-navy-950/90 dark:to-navy-950"></div>
         <div class="bg-lines absolute inset-0 -z-10"></div>
@@ -292,7 +292,7 @@
 
     {{-- GALERI --}}
     @if ($photos->isNotEmpty())
-        <section class="py-20 sm:py-24">
+        <section data-preview="galeri" class="py-20 sm:py-24">
             <div class="container-x">
                 <div class="flex flex-wrap items-end justify-between gap-6">
                     <x-section-heading number="05" eyebrow="Galeri" title="Dokumentasi kegiatan" />
@@ -315,7 +315,7 @@
 
     {{-- TAUTAN TERKAIT --}}
     @if ($relatedLinks->isNotEmpty())
-        <section class="border-t border-slate-200 py-16 dark:border-navy-800 {{ $photos->isEmpty() ? '' : 'bg-slate-50 dark:bg-navy-900/40' }}">
+        <section data-preview="tautan" class="border-t border-slate-200 py-16 dark:border-navy-800 {{ $photos->isEmpty() ? '' : 'bg-slate-50 dark:bg-navy-900/40' }}">
             <div class="container-x">
                 <p class="eyebrow">Tautan Terkait</p>
                 <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -332,7 +332,7 @@
     @endif
 
     {{-- KONTAK --}}
-    <section class="py-20 sm:py-24">
+    <section data-preview="kontak" class="py-20 sm:py-24">
         <div class="container-x">
             <div class="relative isolate overflow-hidden rounded-[2.5rem] bg-navy-950 px-6 py-14 text-white sm:px-12 lg:px-16" data-reveal="zoom">
                 <img src="{{ asset('images/gedung-bpkpd-sm.jpg') }}" alt="" loading="lazy" class="absolute inset-0 -z-20 size-full object-cover object-[70%_center] opacity-40">

@@ -1,7 +1,7 @@
 <x-layouts.public title="Data Pegawai" :description="'Daftar pegawai '.setting('nama_dinas').' '.setting('daerah').' beserta jabatan masing-masing.'">
     <x-page-hero eyebrow="Profil" title="Data Pegawai" subtitle="Aparatur yang melayani masyarakat di {{ setting('nama_singkat') }} {{ setting('daerah') }}." :crumbs="['Profil' => route('profil'), 'Data Pegawai' => null]" />
 
-    <section class="py-16 sm:py-20" x-data="{ q: '' }">
+    <section data-preview="pegawai" class="py-16 sm:py-20" x-data="{ q: '' }">
         <div class="container-x">
             <div class="relative mx-auto max-w-md">
                 <x-icon name="search" class="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />

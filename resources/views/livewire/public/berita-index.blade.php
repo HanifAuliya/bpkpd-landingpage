@@ -8,7 +8,7 @@
         </div>
     </x-page-hero>
 
-    <section class="py-14 sm:py-16">
+    <section data-preview="berita" class="py-14 sm:py-16">
         <div class="container-x">
             @if ($search !== '')
                 <p class="mb-6 text-sm text-slate-600 dark:text-navy-300">{{ $posts->total() }} hasil untuk <b class="text-navy-900 dark:text-white">&ldquo;{{ $search }}&rdquo;</b></p>

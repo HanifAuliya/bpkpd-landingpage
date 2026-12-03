@@ -1,7 +1,7 @@
 <div>
     <x-page-hero eyebrow="Informasi Publik" title="Dokumen" subtitle="Unduh dokumen perencanaan, laporan, dan regulasi." :crumbs="['Dokumen' => null]" />
 
-    <section class="py-14 sm:py-16">
+    <section data-preview="dokumen" class="py-14 sm:py-16">
         <div class="container-x">
             <div class="card grid gap-3 p-4 sm:grid-cols-4">
                 <div class="relative sm:col-span-2">

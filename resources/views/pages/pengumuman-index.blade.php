@@ -1,7 +1,7 @@
 <x-layouts.public title="Pengumuman" :description="'Pengumuman resmi terbaru dari '.setting('nama_dinas').' '.setting('daerah').'.'">
     <x-page-hero eyebrow="Informasi Publik" title="Pengumuman" subtitle="Informasi resmi dan pemberitahuan terbaru untuk masyarakat." :crumbs="['Pengumuman' => null]" />
 
-    <section class="py-16 sm:py-20">
+    <section data-preview="pengumuman" class="py-16 sm:py-20">
         <div class="container-x max-w-4xl">
             <div class="card divide-y divide-slate-100 dark:divide-navy-800">
                 @forelse ($items as $i => $item)

@@ -5,6 +5,7 @@
     // Deskripsi & gambar pratinjau (Google, WhatsApp, Facebook): dari halaman bila ada, selain itu bawaan situs.
     $metaDescription = str($description ?: setting('tagline'))->stripTags()->squish()->limit(160)->toString();
     $metaImage = $image ?: asset('images/gedung-bpkpd.jpg');
+    $previewMode = request()->filled('sorot');
     $canonical = url()->current().(request()->integer('page') > 1 ? '?page='.request()->integer('page') : '');
     $nav = [
         ['label' => 'Beranda', 'route' => 'home'],
@@ -28,13 +29,14 @@
     $socials = \App\Models\SocialLink::orderBy('sort_order')->get();
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" @if ($previewMode) class="is-loaded loader-skip" data-preview-mode @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $metaDescription }}">
     <link rel="canonical" href="{{ $canonical }}">
+    @if ($previewMode)<meta name="robots" content="noindex">@endif
     <meta property="og:site_name" content="{{ $siteName }}">
     <meta property="og:locale" content="id_ID">
     <meta property="og:title" content="{{ $pageTitle }}">
@@ -52,13 +54,13 @@
     @livewireStyles
 </head>
 <body class="flex min-h-screen flex-col font-sans">
-    <x-page-loader />
+    @unless ($previewMode)<x-page-loader />@endunless
     <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-navy-900">Langsung ke konten</a>
 
     <div class="nav-progress" aria-hidden="true"></div>
 
     {{-- Top bar resmi --}}
-    <div class="vt-topbar bg-navy-950 text-xs text-navy-200 dark:border-b dark:border-navy-800">
+    <div data-preview="sosmed kontak" class="vt-topbar bg-navy-950 text-xs text-navy-200 dark:border-b dark:border-navy-800">
         <div class="container-x flex h-10 items-center justify-between gap-4">
             <p class="flex min-w-0 items-center gap-2">
                 <x-icon name="landmark" class="size-4 text-gold-400" />
@@ -81,7 +83,7 @@
     </div>
 
     {{-- Header --}}
-    <header x-data="{ scrolled: false, open: false, progress: 0, track() { const max = document.documentElement.scrollHeight - innerHeight; this.scrolled = scrollY > 40; this.progress = max > 0 ? Math.min(scrollY / max, 1) : 0 } }"
+    <header data-preview="identitas" x-data="{ scrolled: false, open: false, progress: 0, track() { const max = document.documentElement.scrollHeight - innerHeight; this.scrolled = scrollY > 40; this.progress = max > 0 ? Math.min(scrollY / max, 1) : 0 } }"
             x-init="track()" @scroll.window.passive="track()" @resize.window="track()"
             class="vt-header sticky top-0 z-50 border-b border-slate-200 bg-white/85 backdrop-blur-xl backdrop-saturate-150 transition-shadow dark:border-navy-800 dark:bg-navy-900/85"
             :class="scrolled && 'shadow-lg shadow-navy-900/5 dark:shadow-black/30'">
@@ -183,7 +185,7 @@
     </main>
 
     {{-- Footer --}}
-    <footer class="relative isolate overflow-hidden border-t-4 border-gold-500 bg-navy-950 text-navy-200">
+    <footer data-preview="identitas kontak sosmed" class="relative isolate overflow-hidden border-t-4 border-gold-500 bg-navy-950 text-navy-200">
         <div class="bg-lines absolute inset-0 -z-10"></div>
         <p class="pointer-events-none absolute -bottom-[0.18em] left-1/2 -z-10 -translate-x-1/2 select-none whitespace-nowrap text-[22vw] font-extrabold leading-none tracking-tighter text-white/[0.03] lg:text-[16rem]" aria-hidden="true">{{ setting('nama_singkat', 'BPKPD') }}</p>
         <div class="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-12">

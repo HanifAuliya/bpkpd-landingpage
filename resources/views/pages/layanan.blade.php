@@ -3,13 +3,13 @@
 
     <section class="py-16 sm:py-20">
         <div class="container-x">
-            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div data-preview="layanan" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($services as $i => $service)
                     <x-service-card :service="$service" :delay="$i * 80" />
                 @endforeach
             </div>
 
-            <div class="mt-20">
+            <div class="mt-20" data-preview="jenis-layanan">
                 <x-section-heading eyebrow="Standar Pelayanan" title="Jenis layanan & persyaratan" />
                 <div class="mt-8 space-y-3">
                     @foreach ($types as $i => $type)
