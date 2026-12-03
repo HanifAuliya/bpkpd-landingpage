@@ -47,6 +47,8 @@ class Login extends Component
 
         RateLimiter::clear($key);
         session()->regenerate();
+        // Layar memuat CMS tampil sekali saja: di halaman pertama setelah login.
+        session()->flash('show_page_loader', true);
 
         return $this->redirectIntended(route('admin.dashboard'), navigate: false);
     }

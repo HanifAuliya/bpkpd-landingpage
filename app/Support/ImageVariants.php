@@ -19,8 +19,14 @@ class ImageVariants
 
     public const DIRECTORY = 'variants';
 
+    /** Batas ukuran upload gambar di CMS (KB); file dikompres setelah masuk. */
+    public const MAX_UPLOAD_KB = 10240;
+
     /** Sisi terpanjang maksimal file asli setelah upload (cukup untuk layar besar dan cetak sederhana). */
     public const MAX_ORIGINAL = 2400;
+
+    /** File asli di atas ukuran ini ditulis ulang dengan kompresi. */
+    public const COMPRESS_ABOVE_BYTES = 500 * 1024;
 
     /** Lebar JPEG untuk pratinjau tautan (og:image); WhatsApp/Facebook menyarankan ±1200 px. */
     public const SHARE_WIDTH = 1200;
@@ -169,25 +175,31 @@ class ImageVariants
     }
 
     /**
-     * Perkecil file asli hasil upload agar sisi terpanjangnya maksimal MAX_ORIGINAL px (format tetap). Foto JPEG
-     * yang diputar lewat EXIF juga ditulis ulang tegak; data EXIF (termasuk lokasi GPS) ikut terbuang.
-     * Mengembalikan true bila file diubah. GIF (bisa animasi) dibiarkan.
+     * Kompres file asli hasil upload (CMS menerima gambar hingga 10 MB):
+     * - sisi terpanjang maksimal MAX_ORIGINAL px;
+     * - file di atas COMPRESS_ABOVE_BYTES ditulis ulang (JPEG/WebP kualitas 82, PNG kompresi maksimal);
+     * - PNG tanpa transparansi (foto/screenshot) menjadi JPEG, biasanya 5-10x lebih kecil;
+     * - foto JPEG yang diputar lewat EXIF ditulis ulang tegak; data EXIF (termasuk lokasi GPS) ikut terbuang.
+     * Hasil yang tidak lebih kecil dibuang (file asli dipakai). GIF (bisa animasi) dibiarkan.
+     * Mengembalikan path akhir, yang berbeda dari $path bila format berubah.
      */
-    public static function shrinkOriginal(string $path): bool
+    public static function optimizeOriginal(string $path): string
     {
         $disk = Storage::disk('public');
         if (! self::isSupportedSource($path) || ! $disk->exists($path)) {
-            return false;
+            return $path;
         }
 
         $file = $disk->path($path);
         $info = @getimagesize($file);
         if ($info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            return false;
+            return $path;
         }
+        $originalBytes = (int) filesize($file);
         $rotated = $info[2] === IMAGETYPE_JPEG && self::exifOrientation($file) !== 1;
-        if (max($info[0], $info[1]) <= self::MAX_ORIGINAL && ! $rotated) {
-            return false;
+        $tooLarge = max($info[0], $info[1]) > self::MAX_ORIGINAL;
+        if (! $tooLarge && ! $rotated && $originalBytes <= self::COMPRESS_ABOVE_BYTES) {
+            return $path;
         }
 
         try {
@@ -196,7 +208,7 @@ class ImageVariants
             }
             $image = self::load($file);
             if ($image === null) {
-                return false;
+                return $path;
             }
 
             $scale = min(1, self::MAX_ORIGINAL / max(imagesx($image), imagesy($image)));
@@ -204,34 +216,94 @@ class ImageVariants
                 $resized = imagescale($image, (int) round(imagesx($image) * $scale), (int) round(imagesy($image) * $scale), IMG_BICUBIC);
                 imagedestroy($image);
                 if ($resized === false) {
-                    return false;
+                    return $path;
                 }
                 $image = $resized;
             }
-            imagealphablending($image, false);
-            imagesavealpha($image, true);
+
+            $format = match ($info[2]) {
+                IMAGETYPE_JPEG => 'jpg',
+                IMAGETYPE_WEBP => 'webp',
+                default => self::hasTransparency($image) ? 'png' : 'jpg',
+            };
+            $target = $path;
+            if ($format === 'jpg' && $info[2] !== IMAGETYPE_JPEG) {
+                $target = self::availablePath(preg_replace('/\.[^.\/]+$/', '.jpg', $path));
+            }
 
             $temporary = $file.'.tmp';
-            $saved = match ($info[2]) {
-                IMAGETYPE_JPEG => imagejpeg($image, $temporary, 85),
-                IMAGETYPE_PNG => imagepng($image, $temporary, 6),
-                IMAGETYPE_WEBP => imagewebp($image, $temporary, 85),
-            };
+            if ($format === 'png') {
+                imagealphablending($image, false);
+                imagesavealpha($image, true);
+                $saved = imagepng($image, $temporary, 9);
+            } else {
+                $saved = $format === 'webp' ? imagewebp($image, $temporary, 82) : imagejpeg($image, $temporary, 82);
+            }
             imagedestroy($image);
 
-            return $saved && rename($temporary, $file);
+            $mustRewrite = $tooLarge || $rotated;
+            if (! $saved || (! $mustRewrite && filesize($temporary) >= $originalBytes)) {
+                @unlink($temporary);
+
+                return $path;
+            }
+
+            if (! rename($temporary, $disk->path($target))) {
+                @unlink($temporary);
+
+                return $path;
+            }
+            if ($target !== $path) {
+                $disk->delete($path);
+            }
+
+            return $target;
         } catch (Throwable $e) {
             report($e);
 
-            return false;
+            return $path;
         }
     }
 
-    /** Perkecil file asli lalu buat variannya; dipanggil setelah upload gambar di CMS. */
-    public static function processUpload(string $path): void
+    /**
+     * Kompres file asli lalu buat variannya; dipanggil setelah upload gambar di CMS.
+     * Mengembalikan path akhir yang disimpan ke database.
+     */
+    public static function processUpload(string $path): string
     {
-        self::shrinkOriginal($path);
+        $path = self::optimizeOriginal($path);
         self::generate($path);
+
+        return $path;
+    }
+
+    /** Ada piksel transparan? Diperiksa per sampel (±400 titik per sisi) agar cepat untuk gambar besar. */
+    private static function hasTransparency(GdImage $image): bool
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $step = max(1, intdiv(max($width, $height), 400));
+        for ($y = 0; $y < $height; $y += $step) {
+            for ($x = 0; $x < $width; $x += $step) {
+                if (((imagecolorat($image, $x, $y) >> 24) & 0x7F) > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** Path yang belum dipakai: "a.jpg", lalu "a-1.jpg", "a-2.jpg", ... */
+    private static function availablePath(string $path): string
+    {
+        $disk = Storage::disk('public');
+        $candidate = $path;
+        for ($n = 1; $disk->exists($candidate); $n++) {
+            $candidate = preg_replace('/(\.[^.\/]+)$/', '-'.$n.'$1', $path);
+        }
+
+        return $candidate;
     }
 
     /** Hapus file upload beserta semua variannya. */

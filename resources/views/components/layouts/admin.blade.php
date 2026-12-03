@@ -29,7 +29,8 @@
     ];
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+@php $showPageLoader = (bool) session('show_page_loader'); @endphp
+<html lang="id" @if ($showPageLoader) data-loader-force @else class="is-loaded loader-skip" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,7 +42,7 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-slate-100 font-sans dark:bg-navy-950" x-data="{ sidebar: false }">
-    <x-page-loader />
+    @if ($showPageLoader)<x-page-loader />@endif
     {{-- Sidebar --}}
     <div x-show="sidebar" x-cloak x-transition.opacity class="fixed inset-0 z-40 bg-navy-950/60 backdrop-blur-sm lg:hidden" @click="sidebar = false"></div>
     <aside :class="sidebar ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"

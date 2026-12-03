@@ -69,7 +69,7 @@ class Settings extends Component
                 }
             }],
             'form.*' => 'nullable|string|max:20000',
-            'uploads.*' => 'nullable|image|max:6144',
+            'uploads.*' => 'nullable|image|max:'.ImageVariants::MAX_UPLOAD_KB,
         ], [], ['form.nama_dinas' => 'nama instansi', 'form.nama_singkat' => 'nama singkat', 'form.email_notifikasi' => 'email notifikasi']);
 
         // Hanya kunci teks yang dikenal; kunci lain (mis. path gambar) tidak boleh disuntikkan dari browser.
@@ -80,7 +80,7 @@ class Settings extends Component
                     ImageVariants::deleteWithOriginal($old);
                 }
                 $values[$key] = $this->uploads[$key]->store('profil', 'public');
-                ImageVariants::processUpload($values[$key]);
+                $values[$key] = ImageVariants::processUpload($values[$key]);
             }
         }
         Setting::put($values);

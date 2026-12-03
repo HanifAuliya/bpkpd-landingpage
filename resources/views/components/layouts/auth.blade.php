@@ -1,6 +1,6 @@
 @props(['title' => 'Masuk'])
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="is-loaded loader-skip">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,6 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-navy-950 font-sans">
-    <x-page-loader />
     {{ $slot }}
     @livewireScripts
 </body>

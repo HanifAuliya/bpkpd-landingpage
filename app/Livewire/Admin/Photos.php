@@ -34,7 +34,7 @@ class Photos extends Resource
     protected function fields(): array
     {
         return [
-            'image' => ['label' => 'Foto', 'type' => 'image', 'required' => true, 'max' => 6144, 'directory' => 'galeri'],
+            'image' => ['label' => 'Foto', 'type' => 'image', 'required' => true, 'directory' => 'galeri'],
             'title' => ['label' => 'Judul', 'required' => true],
             'description' => ['label' => 'Keterangan', 'type' => 'textarea', 'rows' => 3],
             'taken_at' => ['label' => 'Tanggal kegiatan', 'type' => 'date'],

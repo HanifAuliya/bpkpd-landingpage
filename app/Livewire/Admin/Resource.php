@@ -127,7 +127,7 @@ abstract class Resource extends Component
             if (in_array($field['type'] ?? 'text', ['image', 'file']) && isset($this->uploads[$name])) {
                 $data[$name] = $this->uploads[$name]->store($field['directory'] ?? Str::snake(class_basename($this->model())), 'public');
                 if ($field['type'] === 'image') {
-                    ImageVariants::processUpload($data[$name]);
+                    $data[$name] = ImageVariants::processUpload($data[$name]);
                 }
                 if ($record?->getAttribute($name)) {
                     ImageVariants::deleteWithOriginal($record->getAttribute($name));
@@ -212,7 +212,7 @@ abstract class Resource extends Component
             $required = $field['required'] ?? false;
             if ($type === 'image') {
                 $hasExisting = $this->editingId && $this->model()::whereKey($this->editingId)->whereNotNull($name)->exists();
-                $rules["uploads.$name"] = [($required && ! $hasExisting) ? 'required' : 'nullable', 'image', 'max:'.($field['max'] ?? 4096)];
+                $rules["uploads.$name"] = [($required && ! $hasExisting) ? 'required' : 'nullable', 'image', 'max:'.($field['max'] ?? ImageVariants::MAX_UPLOAD_KB)];
             } elseif ($type === 'file') {
                 $hasExisting = $this->editingId && $this->model()::whereKey($this->editingId)->whereNotNull($name)->exists();
                 $rules["uploads.$name"] = [($required && ! $hasExisting) ? 'required' : 'nullable', 'file', 'max:'.($field['max'] ?? 20480), 'mimes:'.($field['mimes'] ?? 'pdf,doc,docx,xls,xlsx,ppt,pptx,zip,jpg,jpeg,png')];

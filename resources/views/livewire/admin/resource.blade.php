@@ -241,7 +241,7 @@
                                                    class="relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition">
                                                 <x-icon name="upload" class="size-8 text-brand-500" />
                                                 <span class="mt-3 text-sm font-semibold text-slate-700 dark:text-navy-200">Klik atau seret file ke sini</span>
-                                                <span class="mt-1 text-xs text-slate-400 dark:text-navy-400">{{ $type === 'image' ? 'JPG, PNG, WEBP' : strtoupper(str_replace(',', ', ', $field['mimes'] ?? 'pdf, doc, docx, xls, xlsx, ppt, pptx, zip')) }} &middot; maks {{ round(($field['max'] ?? ($type === 'image' ? 4096 : 20480)) / 1024) }} MB</span>
+                                                <span class="mt-1 text-xs text-slate-400 dark:text-navy-400">{{ $type === 'image' ? 'JPG, PNG, WEBP' : strtoupper(str_replace(',', ', ', $field['mimes'] ?? 'pdf, doc, docx, xls, xlsx, ppt, pptx, zip')) }} &middot; maks {{ round(($field['max'] ?? ($type === 'image' ? \App\Support\ImageVariants::MAX_UPLOAD_KB : 20480)) / 1024) }} MB</span>
                                                 <input type="file" wire:model="uploads.{{ $name }}" class="absolute inset-0 cursor-pointer opacity-0" @if($type === 'image') accept="image/*" @endif>
                                             </label>
                                         @endif

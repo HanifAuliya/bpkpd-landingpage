@@ -128,12 +128,81 @@ class ImageVariantsTest extends TestCase
         $small = $this->storeImage('galeri/kecil.jpg', 1200, 900);
         $smallBefore = Storage::disk('public')->get($small);
 
-        $this->assertTrue(ImageVariants::shrinkOriginal($large));
-        $this->assertFalse(ImageVariants::shrinkOriginal($small));
+        $this->assertSame($large, ImageVariants::optimizeOriginal($large));
+        $this->assertSame($small, ImageVariants::optimizeOriginal($small));
 
         [$width, $height] = getimagesize(Storage::disk('public')->path($large));
         $this->assertSame([2400, 1800], [$width, $height]);
         $this->assertSame($smallBefore, Storage::disk('public')->get($small));
+    }
+
+    public function test_heavy_opaque_png_becomes_a_much_smaller_jpeg(): void
+    {
+        $png = $this->noisyImage(1800, 1200);
+        Storage::disk('public')->put('berita/screenshot.png', $png);
+        $before = strlen($png);
+        $this->assertGreaterThan(ImageVariants::COMPRESS_ABOVE_BYTES, $before);
+
+        $path = ImageVariants::optimizeOriginal('berita/screenshot.png');
+
+        $this->assertSame('berita/screenshot.jpg', $path);
+        Storage::disk('public')->assertMissing('berita/screenshot.png');
+        $this->assertSame(IMAGETYPE_JPEG, getimagesize(Storage::disk('public')->path($path))[2]);
+        $this->assertLessThan($before / 2, Storage::disk('public')->size($path));
+    }
+
+    public function test_transparent_png_stays_png(): void
+    {
+        $image = imagecreatetruecolor(1600, 1600);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagefilledellipse($image, 800, 800, 1200, 1200, imagecolorallocate($image, 30, 150, 140));
+        ob_start();
+        imagepng($image, null, 0);
+        Storage::disk('public')->put('profil/logo.png', ob_get_clean());
+
+        $path = ImageVariants::optimizeOriginal('profil/logo.png');
+
+        $this->assertSame('profil/logo.png', $path);
+        $this->assertSame(IMAGETYPE_PNG, getimagesize(Storage::disk('public')->path($path))[2]);
+    }
+
+    public function test_cms_accepts_images_up_to_ten_megabytes(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(Photos::class)
+            ->call('create')
+            ->set('uploads.image', UploadedFile::fake()->image('besar.jpg', 1000, 700)->size(9500))
+            ->set('form.title', 'Foto besar')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Livewire::test(Photos::class)
+            ->call('create')
+            ->set('uploads.image', UploadedFile::fake()->image('terlalu-besar.jpg', 1000, 700)->size(10500))
+            ->set('form.title', 'Foto terlalu besar')
+            ->call('save')
+            ->assertHasErrors('uploads.image');
+    }
+
+    /** PNG mirip foto: gradasi halus dengan butiran (berat sebagai PNG, ringan sebagai JPEG). */
+    private function noisyImage(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        mt_srand(7);
+        for ($y = 0; $y < $height; $y += 2) {
+            for ($x = 0; $x < $width; $x += 2) {
+                $grain = mt_rand(-10, 10);
+                $color = imagecolorallocate($image, 40 + intdiv(180 * $x, $width) + $grain, 90 + intdiv(120 * $y, $height) + $grain, 160 + $grain);
+                imagefilledrectangle($image, $x, $y, $x + 1, $y + 1, $color);
+            }
+        }
+        ob_start();
+        imagepng($image, null, 6);
+
+        return (string) ob_get_clean();
     }
 
     public function test_share_url_prefers_the_jpeg_preview(): void
