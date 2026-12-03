@@ -38,6 +38,9 @@ class Settings extends Component
 
     public const IMAGE_KEYS = ['logo', 'kepala_foto', 'struktur_image'];
 
+    /** Isian satu paragraf (tampil sebagai kotak teks yang meninggi mengikuti isi). */
+    public const SINGLE_LINE_KEYS = ['nama_dinas', 'nama_singkat', 'daerah', 'tagline', 'kepala_nama', 'kepala_jabatan', 'telepon', 'maps_query'];
+
     public function mount(): void
     {
         foreach (self::TEXT_KEYS as $key) {
@@ -74,6 +77,12 @@ class Settings extends Component
 
         // Hanya kunci teks yang dikenal; kunci lain (mis. path gambar) tidak boleh disuntikkan dari browser.
         $values = array_intersect_key($this->form, array_flip(self::TEXT_KEYS));
+        // Isian satu paragraf: baris baru dari teks yang ditempel menjadi spasi.
+        foreach (self::SINGLE_LINE_KEYS as $key) {
+            if (is_string($values[$key] ?? null)) {
+                $values[$key] = trim(preg_replace('/\s*\R\s*/u', ' ', $values[$key]));
+            }
+        }
         foreach (self::IMAGE_KEYS as $key) {
             if (isset($this->uploads[$key])) {
                 if ($old = setting($key)) {

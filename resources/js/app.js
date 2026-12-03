@@ -387,6 +387,40 @@ document.addEventListener('alpine:init', () => {
         get frameBoxStyle() { return `width: ${this.pageWidth * this.scale}px; height: ${this.height * this.scale}px;`; },
     }));
 
+    // CMS single-paragraph text field (x-admin.text-field) that grows with its content.
+    Alpine.data('autoGrow', (max = 255) => ({
+        max,
+        length: 0,
+        init() {
+            const field = this.$refs.field;
+            this.$nextTick(() => this.fit());
+            // Also refit when the field becomes visible (drawer/tab opens) or its width changes.
+            new ResizeObserver(() => this.fit()).observe(field.parentElement);
+            // Value set by Livewire (opening another record for editing) does not fire "input".
+            window.Livewire?.hook('morph.updated', ({ el }) => { if (el === field) requestAnimationFrame(() => this.fit()); });
+        },
+        // Line breaks are stopped before they reach the field: wire:model reads the value before any
+        // "input" handler could clean it up.
+        blockLineBreak(event) {
+            if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') event.preventDefault();
+        },
+        pastePlain(event) {
+            const text = event.clipboardData?.getData('text') ?? '';
+            if (!/[\r\n]/.test(text)) return;
+            event.preventDefault();
+            const field = this.$refs.field;
+            field.setRangeText(text.replace(/\s*[\r\n]+\s*/g, ' '), field.selectionStart, field.selectionEnd, 'end');
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        fit() {
+            const field = this.$refs.field;
+            this.length = field.value.length;
+            if (!field.offsetParent) return;
+            field.style.height = 'auto';
+            field.style.height = `${field.scrollHeight + 2}px`;
+        },
+    }));
+
     Alpine.data('photoFocus', (initial, fallback, model) => ({
         x: 50,
         y: 20,

@@ -76,11 +76,12 @@
                                             @break
                                         @default
                                             <div class="max-w-md">
-                                                <p class="font-semibold text-slate-800 dark:text-navy-100">
+                                                {{-- Maks. 2 baris; teks lengkap tampil saat kursor diarahkan --}}
+                                                <p class="line-clamp-2 font-semibold text-slate-800 dark:text-navy-100" title="{{ $value }}">
                                                     @if (isset($col['link']) && ($record->is_published ?? false))
-                                                        <a href="{{ route($col['link'], $record) }}" target="_blank" class="hover:text-brand-700 dark:hover:text-brand-300">{{ \Illuminate\Support\Str::limit($value, 80) }}</a>
+                                                        <a href="{{ route($col['link'], $record) }}" target="_blank" class="hover:text-brand-700 dark:hover:text-brand-300">{{ $value }}</a>
                                                     @else
-                                                        {{ \Illuminate\Support\Str::limit($value, 80) }}
+                                                        {{ $value }}
                                                     @endif
                                                 </p>
                                                 @isset($col['sub'])
@@ -250,9 +251,14 @@
                                     @error("uploads.$name")<p class="form-error">{{ $message }}</p>@enderror
                                     @break
                                 @default
-                                    <input id="f-{{ $name }}" wire:model="form.{{ $name }}" class="form-input"
-                                        type="{{ ['number' => 'number', 'url' => 'url', 'email' => 'email', 'date' => 'date', 'datetime' => 'datetime-local', 'password' => 'password'][$type] ?? 'text' }}"
-                                        @if($type === 'password') autocomplete="new-password" @endif>
+                                    @if ($type === 'text')
+                                        {{-- Teks satu paragraf yang meninggi mengikuti isi, agar judul panjang terlihat utuh --}}
+                                        <x-admin.text-field :id="'f-'.$name" :model="'form.'.$name" :max="$field['max'] ?? 255" />
+                                    @else
+                                        <input id="f-{{ $name }}" wire:model="form.{{ $name }}" class="form-input"
+                                            type="{{ ['number' => 'number', 'url' => 'url', 'email' => 'email', 'date' => 'date', 'datetime' => 'datetime-local', 'password' => 'password'][$type] ?? 'text' }}"
+                                            @if($type === 'password') autocomplete="new-password" @endif>
+                                    @endif
                             @endswitch
 
                             @if (isset($field['hint']))<p class="mt-1.5 text-xs text-slate-400 dark:text-navy-400">{{ $field['hint'] }}</p>@endif

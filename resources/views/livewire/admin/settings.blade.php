@@ -85,7 +85,11 @@
                             @if ($f['rows'])
                                 <textarea wire:model="form.{{ $f['key'] }}" rows="{{ $f['rows'] }}" class="form-input"></textarea>
                             @else
-                                <input wire:model="form.{{ $f['key'] }}" class="form-input">
+                                @if (in_array($f['key'], ['email', 'email_notifikasi'], true))
+                                    <input wire:model="form.{{ $f['key'] }}" class="form-input" @if ($f['key'] === 'email') type="email" @endif>
+                                @else
+                                    <x-admin.text-field :model="'form.'.$f['key']" :max="['nama_dinas' => 200, 'nama_singkat' => 30][$f['key']] ?? 255" />
+                                @endif
                             @endif
                             @error("form.{$f['key']}")<p class="form-error">{{ $message }}</p>@enderror
                         @endisset

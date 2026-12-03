@@ -121,6 +121,10 @@ abstract class Resource extends Component
         $data = collect($this->fields())
             ->reject(fn ($f) => in_array($f['type'] ?? 'text', ['image', 'file']))
             ->mapWithKeys(fn ($f, $name) => [$name => blank($this->form[$name] ?? null) && ($f['type'] ?? '') !== 'toggle' ? null : $this->form[$name]])
+            // Isian teks satu paragraf (judul, nama): baris baru dari teks yang ditempel menjadi spasi.
+            ->map(fn ($value, $name) => ($this->fields()[$name]['type'] ?? 'text') === 'text' && is_string($value)
+                ? trim(preg_replace('/\s*\R\s*/u', ' ', $value))
+                : $value)
             ->all();
 
         foreach ($this->fields() as $name => $field) {
