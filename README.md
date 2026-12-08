@@ -1,14 +1,76 @@
-# Website BPKPD Kabupaten Hulu Sungai Tengah
+<div align="center">
 
-Website resmi dan CMS Badan Pengelolaan Keuangan dan Pendapatan Daerah (BPKPD) Kabupaten Hulu Sungai Tengah.
+# Website & CMS BPKPD Kabupaten Hulu Sungai Tengah
+
+Website resmi dan panel admin (CMS) **Badan Pengelolaan Keuangan dan Pendapatan Daerah** Kabupaten Hulu Sungai Tengah, Kalimantan Selatan.
 Pengganti situs lama `bpkpd.hstkab.go.id` + `admin-bpkpd.hstkab.go.id`.
 
-**Stack:** Laravel 13, Livewire 4 (Alpine.js bawaan), Tailwind CSS 4, Vite, Trix editor.
-**Butuh:** PHP 8.3+, Composer, Node.js 20+.
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9?logo=livewire&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Alpine.js](https://img.shields.io/badge/Alpine.js-8BC0D0?logo=alpinedotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.3+-777BB4?logo=php&logoColor=white)
+
+<img src=".github/screenshots/beranda.png" alt="Beranda website BPKPD HST" width="100%">
+
+</div>
+
+## Sorotan
+
+- **Desain modern & responsif**: hero slider, animasi reveal saat scroll, counter, marquee pengumuman, mode terang/gelap.
+- **CMS lengkap tanpa coding**: semua isi website (berita, carousel, profil, pegawai, bagan struktur, layanan, dokumen) diatur dari panel admin.
+- **Pratinjau langsung**: tombol *Lihat di website* di CMS membuka halaman publik dan menandai bagian yang diatur oleh menu tersebut.
+- **Struktur organisasi dinamis**: bagan disusun otomatis dari data pegawai; atasan dan urutan diatur dari CMS.
+- **Analisis pengunjung** bawaan di dashboard (tanpa layanan pihak ketiga).
+- **Aman & cepat**: header keamanan (CSP, HSTS, dll.), gambar dikompres otomatis saat diunggah, alamat lama otomatis diarahkan.
+- **Deploy otomatis** ke Hostinger lewat GitHub Actions setelah semua tes lolos.
+
+## Tampilan
+
+### Website publik
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/screenshots/berita.png" alt="Halaman berita"><p align="center"><b>Berita & Kegiatan</b> dengan pencarian live</p></td>
+    <td width="50%"><img src=".github/screenshots/layanan.png" alt="Halaman layanan"><p align="center"><b>Layanan & Persyaratan</b></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/screenshots/struktur.png" alt="Bagan struktur organisasi"><p align="center"><b>Bagan Struktur Organisasi</b></p></td>
+    <td width="50%"><img src=".github/screenshots/kontak.png" alt="Halaman kontak"><p align="center"><b>Kontak</b> (form pesan + peta)</p></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Lihat halaman beranda penuh</b></summary>
+<br>
+<img src=".github/screenshots/beranda-full.png" alt="Beranda halaman penuh" width="100%">
+</details>
+
+### Tampilan mobile
+
+<p align="center">
+  <img src=".github/screenshots/mobile-beranda.png" alt="Beranda di ponsel" width="280">
+  &nbsp;&nbsp;&nbsp;
+  <img src=".github/screenshots/mobile-berita.png" alt="Berita di ponsel" width="280">
+</p>
+
+### Panel admin (CMS)
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/screenshots/cms-login.png" alt="Halaman login CMS"><p align="center"><b>Login</b></p></td>
+    <td width="50%"><img src=".github/screenshots/cms-dashboard.png" alt="Dashboard CMS"><p align="center"><b>Dashboard</b> + analisis pengunjung</p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src=".github/screenshots/cms-berita.png" alt="Kelola berita"><p align="center"><b>Kelola Berita</b></p></td>
+    <td width="50%"><img src=".github/screenshots/cms-struktur.png" alt="Atur struktur organisasi"><p align="center"><b>Atur Struktur Organisasi</b></p></td>
+  </tr>
+</table>
 
 ## Fitur
 
-**Website publik** (animasi reveal saat scroll, hero slider, counter, marquee, desain responsif):
+**Website publik:**
 Beranda, Profil (tentang, tugas & fungsi, visi misi), Struktur Organisasi, Data Pegawai (dengan pencarian),
 Layanan & persyaratan, Berita (pencarian live), Pengumuman, Galeri (lightbox), Dokumen (filter jenis & tahun), Kontak (form + peta).
 Alamat lama situs sebelumnya (`/profil/tugas_fungsi`, `/kontak_kami`, dst.) otomatis diarahkan ke alamat baru.
@@ -16,6 +78,9 @@ Alamat lama situs sebelumnya (`/profil/tugas_fungsi`, `/kontak_kami`, dst.) otom
 **CMS** di `/admin`: Dashboard, Pesan Masuk, Carousel, Berita, Pengumuman, Galeri Foto, Dokumen, Profil Instansi
 (identitas, logo, visi misi, tugas fungsi, pimpinan, bagan struktur, kontak), Data Pegawai, Struktur Organisasi (atur atasan dan urutan bagan), Pelayanan, Jenis Pelayanan,
 Media Sosial, Link Terkait, Pengguna, Akun Saya.
+
+**Stack:** Laravel 13, Livewire 4 (Alpine.js bawaan), Tailwind CSS 4, Vite, Trix editor.
+**Butuh:** PHP 8.3+, Composer, Node.js 20+.
 
 ## Menjalankan di Laragon (Windows)
 
